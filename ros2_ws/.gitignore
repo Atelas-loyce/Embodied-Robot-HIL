@@ -1,0 +1,6 @@
+/build/
+/install/
+/log/
+/diagnostics/
+/lidar_launch.log
+__pycache__/

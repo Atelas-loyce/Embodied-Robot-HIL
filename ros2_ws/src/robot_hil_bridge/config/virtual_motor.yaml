@@ -1,0 +1,10 @@
+# Simulation assumptions only. No measured motor calibration.
+bus_voltage: 12.0
+resistance: 2.0
+inductance: 0.012
+back_emf: 0.04
+torque_constant: 0.04
+gear_ratio: 8.0
+efficiency: 0.80
+current_limit: 4.0
+wheel_torque_limit: 0.75

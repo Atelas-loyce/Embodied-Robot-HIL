@@ -23,11 +23,35 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <errno.h>
+#include "hil_protocol.h"
+#include "FreeRTOS.h"
+#include "task.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
+/* USER CODE BEGIN PTD */
 
+typedef struct
+{
+    float Kp;
+    float Ki;
+    float Kd;
+
+    float integral;
+    float last_error;
+
+    float dt;
+
+    float output_max;
+    float output_min;
+
+} PID_Controller;
+
+/* USER CODE END PTD */
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -80,11 +104,33 @@ const osMessageQueueAttr_t RxByteQueue_attributes = {
 };
 /* USER CODE BEGIN PV */
 
-volatile uint32_t motor_count = 0;
-volatile uint32_t sensor_count = 0;
-uint8_t rx_byte;
+// 左右轮独立的PID控制器
+PID_Controller left_motor_pid;
+PID_Controller right_motor_pid;
+
+// 上位机发送的最新控制指令
+HIL_Command shared_command = {0};
+
+// STM32计算出的最新控制状态
+HIL_Status shared_status = {0};
+
+// 最近一次有效指令的接收时间
+uint32_t last_command_tick = 0;
+
+// 是否收到过有效控制指令
+uint8_t command_received = 0;
+
+// 串口单字节接收变量
+uint8_t rx_byte = 0;
+
+// 通信错误统计
 volatile uint32_t rx_drop_count = 0;
 volatile uint32_t rx_rearm_error_count = 0;
+volatile uint32_t tx_error_count = 0;
+
+// 任务运行计数
+volatile uint32_t motor_count = 0;
+volatile uint32_t sensor_count = 0;
 
 /* USER CODE END PV */
 
@@ -366,6 +412,77 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
         }
     }
 }
+void PID_Init(PID_Controller *pid,
+              float Kp,
+              float Ki,
+              float Kd,
+              float dt,
+              float output_min,
+              float output_max)
+{
+    pid->Kp = Kp;
+    pid->Ki = Ki;
+    pid->Kd = Kd;
+
+    pid->integral = 0.0f;
+    pid->last_error = 0.0f;
+
+    pid->dt = dt;
+
+    pid->output_min = output_min;
+    pid->output_max = output_max;
+}
+float PID_Calculate(PID_Controller *pid,
+                    float target,
+                    float current)
+{
+    // 1. 计算当前误差
+    float error = target - current;
+
+    // 2. 计算比例项
+    float p_out = pid->Kp * error;
+
+    // 3. 计算候选积分及积分项
+    float new_integral = pid->integral + error * pid->dt;
+
+    float i_out = pid->Ki * new_integral;
+
+    // 4. 计算微分项
+    float d_out = pid->Kd *
+                  (error - pid->last_error) / pid->dt;
+
+    // 5. 计算初步输出
+    float output = p_out + i_out + d_out;
+
+    // 6. 积分抗饱和保护
+    if ((output > pid->output_max && error > 0.0f) ||
+        (output < pid->output_min && error < 0.0f))
+    {
+        i_out = pid->Ki * pid->integral;
+
+        output = p_out + i_out + d_out;
+    }
+    else
+    {
+        pid->integral = new_integral;
+    }
+
+    // 7. 输出限幅
+    if (output > pid->output_max)
+    {
+        output = pid->output_max;
+    }
+    else if (output < pid->output_min)
+    {
+        output = pid->output_min;
+    }
+
+    // 8. 保存当前误差
+    pid->last_error = error;
+
+    // 9. 返回最终控制量
+    return output;
+}
 /* USER CODE END 4 */
 
 /* USER CODE BEGIN Header_StartMotorTask */
@@ -378,12 +495,95 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 void StartMotorTask(void *argument)
 {
   /* USER CODE BEGIN 5 */
-  /* Infinite loop */
-  for(;;)
-  {
-	  motor_count++;
-	  osDelay(10);
-  }
+	// 初始化左轮PID
+	PID_Init(&left_motor_pid,
+	         2.0f, 5.0f, 0.0f,
+	         0.01f,
+	         -1000.0f, 1000.0f);
+
+	// 初始化右轮PID
+	PID_Init(&right_motor_pid,
+	         2.0f, 5.0f, 0.0f,
+	         0.01f,
+	         -1000.0f, 1000.0f);
+
+	// 初始化任务运行时间
+	uint32_t next_tick = osKernelGetTickCount();
+
+	for (;;)
+	{
+	    motor_count++;
+
+	    HIL_Command command;
+	    HIL_Status status = {0};
+
+	    uint32_t last_tick;
+	    uint8_t received;
+
+	    // 读取最新控制指令
+	    taskENTER_CRITICAL();
+
+	    command = shared_command;
+	    last_tick = last_command_tick;
+	    received = command_received;
+
+	    taskEXIT_CRITICAL();
+
+	    // 获取当前系统时间
+	    uint32_t now = osKernelGetTickCount();
+
+	    // 记录当前使用的指令序号
+	    status.seq = command.seq;
+
+	    // 检查通信是否正常
+	    if (received == 1 &&
+	        (uint32_t)(now - last_tick) < 100)
+	    {
+	        // 左轮PID计算
+	        status.pwm_left = (int16_t)PID_Calculate(
+	            &left_motor_pid,
+	            (float)command.target_left,
+	            (float)command.feedback_left
+	        );
+
+	        // 右轮PID计算
+	        status.pwm_right = (int16_t)PID_Calculate(
+	            &right_motor_pid,
+	            (float)command.target_right,
+	            (float)command.feedback_right
+	        );
+
+	        // 控制状态有效
+	        status.active = 1;
+	    }
+	    else
+	    {
+	        // 未收到指令或通信超时
+	        status.pwm_left = 0;
+	        status.pwm_right = 0;
+	        status.active = 0;
+
+	        // 清除左轮PID历史状态
+	        left_motor_pid.integral = 0.0f;
+	        left_motor_pid.last_error = 0.0f;
+
+	        // 清除右轮PID历史状态
+	        right_motor_pid.integral = 0.0f;
+	        right_motor_pid.last_error = 0.0f;
+	    }
+
+	    // 发布最新控制结果
+	    taskENTER_CRITICAL();
+
+	    shared_status = status;
+
+	    taskEXIT_CRITICAL();
+
+	    // 保持100Hz控制频率
+	    next_tick += 10;
+
+	    osDelayUntil(next_tick);
+	}
   /* USER CODE END 5 */
 }
 
@@ -415,33 +615,44 @@ void StartSensorTask(void *argument)
 /* USER CODE END Header_StartCommunicationTask */
 void StartCommunicationTask(void *argument)
 {
-  /* USER CODE BEGIN StartCommunicationTask */
-  /* Infinite loop */
-	char tx_buffer[100];
+    /* USER CODE BEGIN StartCommunicationTask */
 
-	    for (;;)
+	// 状态数据帧发送缓冲区
+	uint8_t tx_frame[HIL_STATUS_FRAME_SIZE];
+
+	// 初始化任务运行时间
+	uint32_t next_tick = osKernelGetTickCount();
+
+	for (;;)
+	{
+	    HIL_Status status;
+
+	    // 获取最新控制结果
+	    taskENTER_CRITICAL();
+
+	    status = shared_status;
+
+	    taskEXIT_CRITICAL();
+
+	    // 构建二进制状态数据帧
+	    HIL_BuildStatus(&status, tx_frame);
+
+	    // 通过串口发送完整数据帧
+	    if (HAL_UART_Transmit(&huart1,
+	                          tx_frame,
+	                          HIL_STATUS_FRAME_SIZE,
+	                          10) != HAL_OK)
 	    {
-	        int len = snprintf(
-	            tx_buffer,
-	            sizeof(tx_buffer),
-	            "Motor: %lu, Sensor: %lu\r\n",
-	            (unsigned long)motor_count,
-	            (unsigned long)sensor_count
-	        );
-
-	        if (len > 0 && len < sizeof(tx_buffer))
-	        {
-	            HAL_UART_Transmit(
-	                &huart1,
-	                (uint8_t *)tx_buffer,
-	                len,
-	                100
-	            );
-	        }
-
-	        osDelay(500);
+	        tx_error_count++;
 	    }
-  /* USER CODE END StartCommunicationTask */
+
+	    // 保持50Hz通信频率
+	    next_tick += 20;
+
+	    osDelayUntil(next_tick);
+	}
+
+    /* USER CODE END StartCommunicationTask */
 }
 
 /* USER CODE BEGIN Header_StartUartRxTask */
@@ -454,13 +665,59 @@ void StartCommunicationTask(void *argument)
 void StartUartRxTask(void *argument)
 {
   /* USER CODE BEGIN StartUartRxTask */
-  /* Infinite loop */
-  for(;;)
-  {
-    osDelay(1);
-  }
+	uint8_t received_byte;
+
+	HIL_Command command;
+
+	// 启动串口中断接收
+	if (HAL_UART_Receive_IT(&huart1,
+	                        &rx_byte, 1) != HAL_OK)
+	{
+	    rx_rearm_error_count++;
+	}
+
+	for (;;)
+	{
+	    // 从Queue中取出一个字节
+	    if (osMessageQueueGet(RxByteQueueHandle,
+	                          &received_byte,
+	                          NULL,
+	                          osWaitForever) == osOK)
+	    {
+	        // 尝试解析完整的数据帧
+	        if (HIL_ParseByte(received_byte, &command))
+	        {
+	            // 检查速度参数是否合法
+	            if (command.target_left >= -1000 &&
+	                command.target_left <= 1000 &&
+	                command.target_right >= -1000 &&
+	                command.target_right <= 1000 &&
+	                command.feedback_left >= -1000 &&
+	                command.feedback_left <= 1000 &&
+	                command.feedback_right >= -1000 &&
+	                command.feedback_right <= 1000)
+	            {
+	                // 获取当前系统时间
+	                uint32_t now = osKernelGetTickCount();
+
+	                // 进入临界区
+	                taskENTER_CRITICAL();
+
+	                shared_command = command;
+
+	                last_command_tick = now;
+
+	                command_received = 1;
+
+	                // 退出临界区
+	                taskEXIT_CRITICAL();
+	            }
+	        }
+	    }
+	}
   /* USER CODE END StartUartRxTask */
-}
+      }
+
 
 /**
   * @brief  Period elapsed callback in non blocking mode

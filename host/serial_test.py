@@ -4,7 +4,7 @@ from datetime import datetime
 
 # 1. 打开串口
 ser = serial.Serial(
-    port="COM3",
+    port="COM4",
     baudrate=115200,
     bytesize=8,
     parity="N",
@@ -13,7 +13,10 @@ ser = serial.Serial(
 )
 
 print("串口连接成功，正在接收 STM32 数据...")
-
+ser.write(b"TARGET:100\n")
+print("已发送目标速度：100")
+ser.write(b"FEEDBACK:60\n")
+print("已发送实际速度：60")
 try:
     # 2. 循环接收数据
     while True:

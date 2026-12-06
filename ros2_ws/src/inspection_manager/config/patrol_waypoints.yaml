@@ -1,0 +1,12 @@
+# Validated in inspection_map with the current padded footprint.
+waypoints:
+  - name: north_inspection
+    x: 0.046
+    y: 0.542
+    yaw: 1.5707963267948966
+    frame_id: map
+  - name: south_inspection
+    x: 0.046
+    y: -0.508
+    yaw: -1.5707963267948966
+    frame_id: map

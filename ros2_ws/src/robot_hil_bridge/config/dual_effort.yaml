@@ -1,0 +1,11 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 100
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    dual_effort_controller:
+      type: effort_controllers/JointGroupEffortController
+
+dual_effort_controller:
+  ros__parameters:
+    joints: [left_wheel_joint, right_wheel_joint]

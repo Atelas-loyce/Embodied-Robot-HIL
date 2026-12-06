@@ -1,0 +1,419 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <world name="empty">
+
+    <!-- 物理仿真参数 -->
+    <physics name="physics" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <!-- 物理引擎 -->
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics"/>
+
+    <!-- 用户命令系统 -->
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands"/>
+
+    <!-- 场景广播系统 -->
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster"/>
+    <!-- 传感器系统 -->
+    <plugin
+     filename="gz-sim-sensors-system"
+     name="gz::sim::systems::Sensors">
+     <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <!-- 重力 -->
+    <gravity>0 0 -9.8</gravity>
+
+    <!-- 环境光照 -->
+    <light name="sun" type="directional">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- 地面 -->
+    <model name="ground_plane">
+      <static>true</static>
+
+      <link name="link">
+
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+        </collision>
+
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+          </material>
+        </visual>
+
+      </link>
+    </model>
+
+    <!-- ================= SLAM Test Room ================= -->
+
+    <model name="room_walls">
+      <static>true</static>
+
+      <!-- 北墙 -->
+      <link name="north_wall">
+        <pose>0 4 0.6 0 0 0</pose>
+        <collision name="collision">
+          <geometry>
+            <box><size>8.3 0.15 1.2</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>8.3 0.15 1.2</size></box>
+          </geometry>
+          <material>
+            <ambient>0.7 0.7 0.75 1</ambient>
+            <diffuse>0.7 0.7 0.75 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+      <!-- 南墙 -->
+      <link name="south_wall">
+        <pose>0 -4 0.6 0 0 0</pose>
+        <collision name="collision">
+          <geometry>
+            <box><size>8.3 0.15 1.2</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>8.3 0.15 1.2</size></box>
+          </geometry>
+          <material>
+            <ambient>0.7 0.7 0.75 1</ambient>
+            <diffuse>0.7 0.7 0.75 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+      <!-- 东墙 -->
+      <link name="east_wall">
+        <pose>4 0 0.6 0 0 0</pose>
+        <collision name="collision">
+          <geometry>
+            <box><size>0.15 8.3 1.2</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.15 8.3 1.2</size></box>
+          </geometry>
+          <material>
+            <ambient>0.7 0.7 0.75 1</ambient>
+            <diffuse>0.7 0.7 0.75 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+      <!-- 西墙 -->
+      <link name="west_wall">
+        <pose>-4 0 0.6 0 0 0</pose>
+        <collision name="collision">
+          <geometry>
+            <box><size>0.15 8.3 1.2</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.15 8.3 1.2</size></box>
+          </geometry>
+          <material>
+            <ambient>0.7 0.7 0.75 1</ambient>
+            <diffuse>0.7 0.7 0.75 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+    </model>
+
+    <!-- ================= SLAM Test Obstacles ================= -->
+
+    <model name="obstacle_1">
+      <static>true</static>
+      <pose>2.0 1.0 0.4 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box><size>0.6 0.6 0.8</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.6 0.6 0.8</size></box>
+          </geometry>
+          <material>
+            <ambient>0.8 0.25 0.15 1</ambient>
+            <diffuse>0.8 0.25 0.15 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="obstacle_2">
+      <static>true</static>
+      <pose>-1.5 1.0 0.4 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box><size>0.8 0.5 0.8</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.8 0.5 0.8</size></box>
+          </geometry>
+          <material>
+            <ambient>0.15 0.6 0.3 1</ambient>
+            <diffuse>0.15 0.6 0.3 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="obstacle_3">
+      <static>true</static>
+      <pose>-0.8 -3.0 0.4 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box><size>0.5 0.5 0.8</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.5 0.5 0.8</size></box>
+          </geometry>
+          <material>
+            <ambient>0.2 0.35 0.85 1</ambient>
+            <diffuse>0.2 0.35 0.85 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+
+    <!-- ================= Indoor Layout For SLAM ================= -->
+
+    <model name="indoor_layout">
+      <static>true</static>
+
+      <!-- 中央竖墙 -->
+      <link name="center_wall_vertical">
+        <pose>0.9 0.8 0.6 0 0 0</pose>
+        <collision name="collision">
+          <geometry>
+            <box><size>0.15 3.2 1.2</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.15 3.2 1.2</size></box>
+          </geometry>
+          <material>
+            <ambient>0.65 0.65 0.70 1</ambient>
+            <diffuse>0.65 0.65 0.70 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+      <!-- 左上横墙 -->
+      <link name="left_top_wall">
+        <pose>-1.8 2.2 0.6 0 0 0</pose>
+        <collision name="collision">
+          <geometry>
+            <box><size>2.4 0.15 1.2</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>2.4 0.15 1.2</size></box>
+          </geometry>
+          <material>
+            <ambient>0.65 0.65 0.70 1</ambient>
+            <diffuse>0.65 0.65 0.70 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+      <!-- 右上横墙 -->
+      <link name="right_top_wall">
+        <pose>2.0 2.0 0.6 0 0 0</pose>
+        <collision name="collision">
+          <geometry>
+            <box><size>2.2 0.15 1.2</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>2.2 0.15 1.2</size></box>
+          </geometry>
+          <material>
+            <ambient>0.65 0.65 0.70 1</ambient>
+            <diffuse>0.65 0.65 0.70 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+      <!-- 左下短竖墙 -->
+      <link name="left_bottom_wall">
+        <pose>-2.2 -1.6 0.6 0 0 0</pose>
+        <collision name="collision">
+          <geometry>
+            <box><size>0.15 2.2 1.2</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.15 2.2 1.2</size></box>
+          </geometry>
+          <material>
+            <ambient>0.65 0.65 0.70 1</ambient>
+            <diffuse>0.65 0.65 0.70 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+      <!-- 下方横墙 -->
+      <link name="bottom_wall">
+        <pose>1.4 -1.8 0.6 0 0 0</pose>
+        <collision name="collision">
+          <geometry>
+            <box><size>2.8 0.15 1.2</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>2.8 0.15 1.2</size></box>
+          </geometry>
+          <material>
+            <ambient>0.65 0.65 0.70 1</ambient>
+            <diffuse>0.65 0.65 0.70 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+
+      <!-- 左上隔断墙 -->
+
+      <link name="upper_left_partition">
+        <pose>-2.8 1.35 0.6 0 0 0</pose>
+
+        <collision name="collision">
+          <geometry>
+            <box><size>0.15 1.7 1.2</size></box>
+          </geometry>
+        </collision>
+
+        <visual name="visual">
+          <geometry>
+            <box><size>0.15 1.7 1.2</size></box>
+          </geometry>
+
+          <material>
+            <ambient>0.65 0.65 0.70 1</ambient>
+            <diffuse>0.65 0.65 0.70 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+</model>
+
+    <!-- 障碍物 1 -->
+    <model name="obstacle_box_1">
+      <static>true</static>
+      <pose>-1.0 -0.8 0.35 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box><size>0.7 0.5 0.7</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.7 0.5 0.7</size></box>
+          </geometry>
+          <material>
+            <ambient>0.8 0.3 0.2 1</ambient>
+            <diffuse>0.8 0.3 0.2 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 障碍物 2 -->
+    <model name="obstacle_box_2">
+      <static>true</static>
+      <pose>2.3 -0.4 0.4 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box><size>0.6 0.8 0.8</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.6 0.8 0.8</size></box>
+          </geometry>
+          <material>
+            <ambient>0.2 0.55 0.85 1</ambient>
+            <diffuse>0.2 0.55 0.85 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 障碍物 3 -->
+    <model name="obstacle_box_3">
+      <static>true</static>
+      <pose>2.2 2.9 0.3 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box><size>0.5 0.5 0.6</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.5 0.5 0.6</size></box>
+          </geometry>
+          <material>
+            <ambient>0.25 0.75 0.3 1</ambient>
+            <diffuse>0.25 0.75 0.3 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+
+  </world>
+</sdf>
