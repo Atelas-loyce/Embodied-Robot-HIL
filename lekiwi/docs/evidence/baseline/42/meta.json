@@ -1,0 +1,9 @@
+{
+  "seed": 42,
+  "label": "baseline",
+  "domain": 75,
+  "timeout": 600,
+  "commit": "abe70bec5da65eca102593400e177f57b9682b43",
+  "status": "pass",
+  "process_s": 315.7963998000487
+}

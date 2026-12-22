@@ -1,0 +1,381 @@
+[Random scene] seed=44. Do not run legacy ros2_auto_patrol.
+[SIL 模式] 使用本地软件三轮 PID 控制器 (如需硬件在环，请加参数 --stm32 COM5)
+============================================================================
+阶段 2: 3 房间巡检 + SLAM/Nav2 + OpenCV 视觉 + 你的 PPO Pick & Place 闭环!
+  1. 用 RViz2 [Nav2 Goal] 或 方向键 开进任意房间找黄方块
+  2. 靠近黄方块 (<0.60m) 自动切入【GRASP】用你训好的 PPO 夹起举高
+  3. 举起后自动切入【CARRY】锁死机械臂，用 Nav2 或方向键开回绿色回收区自动【DROP】放下!
+============================================================================
+[Drive] legacy=False physics=0.5ms control=20ms
+[Mission] SURVEY_COLLECT Space pauses / P resumes
+[Memory] 0 tracks, zone: True
+[ROS2 TCP] 已连上 WSL2 桥接服务端 (127.0.0.1:16077)！
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,0.000) RTF=0.00
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,0.000) RTF=0.90
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,-0.000) RTF=0.98
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Drive] nav cmd=(0.013,0.000,-0.261) actual=(0.010,0.000,-0.250) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+0.01,-0.00) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.177,0.000,-0.249) actual=(0.174,0.002,-0.278) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+0.11,-0.15) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.000,0.000,0.000) actual=(0.001,0.000,0.028) RTF=0.89
+[状态心跳] NAVIGATE | pos=(+0.24,-0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.000,0.000,1.000) actual=(0.000,-0.000,0.997) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+0.24,-0.56) | pinched=0 | nav_active=1
+[Memory] 1 tracks, zone: True
+[Drive] nav cmd=(0.000,0.000,1.000) actual=(0.000,-0.000,0.997) RTF=0.95
+[状态心跳] NAVIGATE | pos=(+0.24,-0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.000,0.000,0.000) actual=(-0.000,-0.000,-0.000) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+0.24,-0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.001,0.000,0.251) actual=(-0.002,-0.000,0.228) RTF=0.92
+[状态心跳] NAVIGATE | pos=(+0.11,-0.47) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.012,0.000,0.283) actual=(0.011,-0.000,0.272) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+0.16,-0.47) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.032,0.000,0.206) actual=(0.023,-0.000,0.195) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+0.17,-0.46) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.066,0.000,0.163) actual=(0.016,-0.000,0.075) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+0.19,-0.44) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.105,0.000,-0.107) actual=(0.102,0.000,-0.099) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+0.21,-0.26) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.074,0.000,-0.184) actual=(0.072,0.000,-0.180) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+0.29,-0.03) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.032,0.000,-0.168) actual=(0.030,0.000,-0.164) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+0.40,+0.07) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.009,0.000,-0.231) actual=(-0.006,-0.000,-0.221) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+0.39,+0.07) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.262,0.000,0.144) actual=(0.254,-0.001,0.145) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+0.80,-0.04) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.000,0.000,0.320) actual=(-0.000,-0.000,0.067) RTF=0.92
+[状态心跳] NAVIGATE | pos=(+1.23,-0.11) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.000,0.000,1.000) actual=(0.000,-0.000,0.997) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+1.23,-0.11) | pinched=0 | nav_active=1
+[Memory] 2 tracks, zone: True
+[Drive] nav cmd=(0.000,0.000,1.000) actual=(0.000,-0.000,0.997) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+1.23,-0.11) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.000,0.000,0.442) actual=(-0.000,-0.000,0.069) RTF=0.92
+[状态心跳] NAVIGATE | pos=(+1.23,-0.11) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.303,0.000,0.052) actual=(0.298,-0.001,0.028) RTF=0.92
+[状态心跳] NAVIGATE | pos=(+1.71,+0.08) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.337,0.000,-0.031) actual=(0.337,-0.000,-0.013) RTF=0.87
+[状态心跳] NAVIGATE | pos=(+2.46,+0.48) | pinched=0 | nav_active=1
+[Memory] 3 tracks, zone: True
+[Mission] PICK target=[2.727592854982784, -0.5990004037247996] verified=0/3
+[Drive] nav cmd=(0.000,0.000,0.000) actual=(-0.000,0.000,0.000) RTF=0.73
+[状态心跳] NAVIGATE | pos=(+2.80,+0.66) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.010,0.000,0.371) actual=(-0.008,0.000,0.348) RTF=0.87
+[状态心跳] NAVIGATE | pos=(+2.83,+0.67) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.032,0.000,0.453) actual=(-0.030,0.000,0.449) RTF=0.85
+[状态心跳] NAVIGATE | pos=(+2.80,+0.59) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.027,0.000,0.267) actual=(0.023,-0.000,0.277) RTF=0.83
+[状态心跳] NAVIGATE | pos=(+2.79,+0.59) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.033,0.000,0.040) actual=(0.030,-0.000,0.039) RTF=0.89
+[状态心跳] NAVIGATE | pos=(+2.72,+0.61) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.002,0.000,0.045) actual=(0.001,-0.000,0.047) RTF=0.91
+[状态心跳] NAVIGATE | pos=(+2.70,+0.61) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.015,0.000,0.036) actual=(0.012,0.000,0.035) RTF=0.91
+[状态心跳] NAVIGATE | pos=(+2.69,+0.61) | pinched=0 | nav_active=1
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,0.000) RTF=0.92
+[状态心跳] NAVIGATE | pos=(+2.67,+0.61) | pinched=0 | nav_active=0
+[Drive] nav cmd=(0.014,0.000,0.006) actual=(0.010,0.000,0.006) RTF=0.91
+[状态心跳] NAVIGATE | pos=(+2.66,+0.61) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.012,0.000,0.008) actual=(0.006,0.000,0.006) RTF=0.90
+[状态心跳] NAVIGATE | pos=(+2.65,+0.61) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.004,0.000,0.004) actual=(0.001,-0.000,0.004) RTF=0.91
+[状态心跳] NAVIGATE | pos=(+2.64,+0.61) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.004,0.000,-0.007) actual=(0.002,-0.000,-0.005) RTF=0.91
+[状态心跳] NAVIGATE | pos=(+2.63,+0.61) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.004,0.000,-0.001) actual=(0.003,0.000,0.000) RTF=0.92
+[状态心跳] NAVIGATE | pos=(+2.63,+0.61) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.004,0.000,0.003) actual=(0.002,0.000,0.002) RTF=0.92
+[状态心跳] NAVIGATE | pos=(+2.63,+0.61) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.000,0.000,1.000) actual=(0.002,-0.000,0.997) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.62,+0.61) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.006,0.000,0.017) actual=(0.005,0.000,0.007) RTF=0.81
+[状态心跳] NAVIGATE | pos=(+2.62,+0.61) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.004,0.000,-0.339) actual=(-0.002,0.000,-0.330) RTF=0.83
+[状态心跳] NAVIGATE | pos=(+2.62,+0.61) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.017,0.000,-0.336) actual=(0.015,0.000,-0.335) RTF=0.89
+[状态心跳] NAVIGATE | pos=(+2.62,+0.60) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.010,0.000,-0.103) actual=(0.008,0.000,-0.096) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.61,+0.59) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.016,0.000,-0.067) actual=(0.013,-0.000,-0.066) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.59,+0.57) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.005,0.000,-0.045) actual=(0.003,0.000,-0.048) RTF=0.96
+[状态心跳] NAVIGATE | pos=(+2.58,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.002,0.000,-0.016) actual=(0.000,-0.000,-0.015) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.57,+0.56) | pinched=0 | nav_active=1
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,-0.000) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+2.57,+0.56) | pinched=0 | nav_active=0
+[Drive] nav cmd=(0.005,0.000,-0.003) actual=(0.000,0.000,-0.002) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+2.57,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.003,0.000,0.004) actual=(-0.000,-0.000,0.001) RTF=0.95
+[状态心跳] NAVIGATE | pos=(+2.57,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.002,0.000,0.002) actual=(0.000,0.000,0.000) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+2.57,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.001,0.000,0.000) actual=(0.000,-0.000,-0.000) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+2.57,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.002,0.000,-0.007) actual=(0.000,0.000,-0.000) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.57,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.002,0.000,0.001) actual=(-0.000,0.000,-0.000) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+2.57,+0.56) | pinched=0 | nav_active=1
+[Mission] SEARCH target=None verified=0/3
+[Drive] nav cmd=(0.000,0.000,1.000) actual=(0.000,-0.000,0.840) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+2.57,+0.56) | pinched=0 | nav_active=1
+[Mission] PICK target=[3.9169271317258145, 1.4286955284157266] verified=0/3
+[Drive] nav cmd=(-0.149,0.000,0.139) actual=(-0.146,0.000,0.126) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.62,+0.68) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.036,0.000,0.381) actual=(0.029,-0.000,0.356) RTF=0.87
+[状态心跳] NAVIGATE | pos=(+2.64,+0.78) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.253,0.000,0.409) actual=(0.203,-0.002,0.405) RTF=0.79
+[状态心跳] NAVIGATE | pos=(+2.79,+0.69) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.280,0.000,0.334) actual=(0.280,-0.002,0.294) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+3.62,+0.83) | pinched=0 | nav_active=1
+[Mission] ALIGN target=[3.9169271317258145, 1.4286955284157266] verified=0/3
+[Drive] nav cmd=(0.058,0.000,0.033) actual=(0.056,0.000,0.033) RTF=0.95
+[状态心跳] NAVIGATE | pos=(+3.80,+0.99) | pinched=0 | nav_active=1
+[Mission] GRASP target=None verified=0/3
+[自动触发] OpenCV 在 0.44m 处发现黄方块 -> 切入 PPO 抓举模式！
+[Drive] ppo cmd=(-0.280,-0.141,-0.471) actual=(-0.246,-0.030,0.463) RTF=0.94
+[状态心跳] GRASP    | pos=(+3.93,+1.04) | pinched=1 | nav_active=0
+[Mission] CLEAR target=[2.964670891258536, 0.7020122051023909] verified=0/3
+[抓取成功!] 方块已稳稳举高 -> 锁死机械臂进入【CARRY】模式，自动运回绿色回收区！
+[Mission] RETURN target=[2.964670891258536, 0.7020122051023909] verified=0/3
+[Drive] nav cmd=(-0.108,0.000,0.139) actual=(-0.104,0.000,0.139) RTF=0.84
+[状态心跳] CARRY    | pos=(+3.96,+0.79) | pinched=1 | nav_active=1
+[Drive] nav cmd=(0.035,0.000,0.377) actual=(0.031,-0.000,0.369) RTF=0.82
+[状态心跳] CARRY    | pos=(+3.96,+0.72) | pinched=1 | nav_active=1
+[Drive] nav cmd=(0.100,0.000,0.381) actual=(0.084,-0.001,0.303) RTF=0.84
+[状态心跳] CARRY    | pos=(+3.91,+0.75) | pinched=1 | nav_active=1
+[Drive] nav cmd=(0.247,0.000,-0.022) actual=(0.247,-0.000,0.058) RTF=0.79
+[状态心跳] CARRY    | pos=(+3.49,+0.74) | pinched=1 | nav_active=1
+[Mission] PLACE target=[2.964670891258536, 0.7020122051023909] verified=0/3
+[Mission] DROP target=None verified=0/3
+[到达绿色回收区!] 自动进入【DROP】模式，松爪放下黄方块！
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(-0.000,0.000,0.000) RTF=0.68
+[状态心跳] DROP     | pos=(+3.30,+0.73) | pinched=0 | nav_active=0
+[Mission] SEARCH target=None verified=1/3
+[Memory] 4 tracks, zone: True
+[Mission] PICK target=[2.727592854982784, -0.5990004037247996] verified=1/3
+[Drive] nav cmd=(0.000,0.000,0.000) actual=(-0.000,-0.000,0.000) RTF=0.72
+[状态心跳] NAVIGATE | pos=(+3.30,+0.73) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.051,0.000,-0.212) actual=(0.026,0.005,-0.222) RTF=0.76
+[状态心跳] NAVIGATE | pos=(+3.23,+0.68) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.113,0.000,-0.138) actual=(0.084,-0.002,-0.256) RTF=0.70
+[状态心跳] NAVIGATE | pos=(+3.11,+0.65) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.014,0.000,-0.007) actual=(0.004,-0.001,-0.027) RTF=0.73
+[状态心跳] NAVIGATE | pos=(+3.03,+0.68) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.009,0.000,0.038) actual=(0.001,0.000,0.029) RTF=0.77
+[状态心跳] NAVIGATE | pos=(+3.03,+0.68) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.018,0.000,0.045) actual=(0.006,0.000,0.024) RTF=0.76
+[状态心跳] NAVIGATE | pos=(+3.02,+0.69) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.022,0.000,0.047) actual=(0.007,0.000,0.027) RTF=0.76
+[状态心跳] NAVIGATE | pos=(+3.01,+0.69) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.060,0.000,0.069) actual=(0.032,-0.001,0.033) RTF=0.77
+[状态心跳] NAVIGATE | pos=(+2.99,+0.69) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.016,0.000,0.020) actual=(0.006,0.000,0.004) RTF=0.78
+[状态心跳] NAVIGATE | pos=(+2.97,+0.70) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.062,0.000,0.104) actual=(0.052,0.001,0.066) RTF=0.77
+[状态心跳] NAVIGATE | pos=(+2.93,+0.71) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.092,0.000,0.162) actual=(0.091,0.001,0.159) RTF=0.80
+[状态心跳] NAVIGATE | pos=(+2.77,+0.70) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.038,0.000,0.060) actual=(0.033,-0.000,0.059) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.65,+0.67) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.031,0.000,0.069) actual=(0.025,-0.000,0.069) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.59,+0.64) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.017,0.000,0.023) actual=(0.013,0.000,0.021) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.55,+0.60) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.000,0.000,1.000) actual=(0.001,-0.000,0.997) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.54,+0.59) | pinched=0 | nav_active=1
+[Memory] 5 tracks, zone: True
+[Drive] nav cmd=(0.087,0.000,-0.007) actual=(0.084,-0.000,0.008) RTF=0.81
+[状态心跳] NAVIGATE | pos=(+2.62,+0.57) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.018,0.000,-0.397) actual=(-0.012,-0.000,-0.382) RTF=0.80
+[状态心跳] NAVIGATE | pos=(+2.72,+0.56) | pinched=0 | nav_active=1
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,0.000,0.000) RTF=0.88
+[状态心跳] NAVIGATE | pos=(+2.70,+0.59) | pinched=0 | nav_active=0
+[Drive] nav cmd=(-0.006,0.000,-0.298) actual=(-0.004,-0.000,-0.293) RTF=0.90
+[状态心跳] NAVIGATE | pos=(+2.71,+0.62) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.028,0.000,-0.134) actual=(0.025,0.000,-0.140) RTF=0.91
+[状态心跳] NAVIGATE | pos=(+2.67,+0.59) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.008,0.000,-0.061) actual=(0.005,-0.000,-0.053) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.62,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.004,0.000,-0.039) actual=(-0.001,-0.000,-0.032) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+2.62,+0.56) | pinched=0 | nav_active=1
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(-0.000,-0.000,0.000) RTF=0.95
+[状态心跳] NAVIGATE | pos=(+2.62,+0.56) | pinched=0 | nav_active=0
+[Drive] nav cmd=(0.001,0.000,-0.006) actual=(0.000,-0.000,-0.001) RTF=0.95
+[状态心跳] NAVIGATE | pos=(+2.62,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.001,0.000,-0.014) actual=(-0.000,-0.000,-0.010) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.62,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.000,0.000,-0.018) actual=(-0.000,-0.000,-0.018) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+2.62,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.006,0.000,-0.036) actual=(0.002,0.000,-0.021) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.62,+0.56) | pinched=0 | nav_active=1
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(-0.000,0.000,0.000) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.62,+0.56) | pinched=0 | nav_active=0
+[Drive] nav cmd=(0.005,0.000,-0.011) actual=(0.002,0.000,-0.009) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.61,+0.56) | pinched=0 | nav_active=1
+[Mission] SEARCH target=None verified=1/3
+[Drive] nav cmd=(0.000,0.000,0.640) actual=(0.000,-0.000,0.274) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+2.61,+0.56) | pinched=0 | nav_active=1
+[Mission] PICK target=[-0.7018086496182933, -0.7925976033258751] verified=1/3
+[Drive] nav cmd=(0.123,0.000,-0.199) actual=(0.099,0.001,-0.189) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+2.56,+0.52) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.407,0.000,0.061) actual=(0.343,-0.001,0.042) RTF=0.92
+[状态心跳] NAVIGATE | pos=(+1.80,+0.23) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.378,0.000,-0.199) actual=(0.322,0.002,-0.178) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+0.91,-0.06) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.231,0.000,0.362) actual=(0.229,-0.002,0.346) RTF=0.96
+[状态心跳] NAVIGATE | pos=(+0.04,-0.14) | pinched=0 | nav_active=1
+[Mission] ALIGN target=[-0.7018086496182933, -0.7925976033258751] verified=1/3
+[Drive] nav cmd=(0.080,0.000,-0.010) actual=(0.079,-0.000,-0.010) RTF=0.97
+[状态心跳] NAVIGATE | pos=(-0.36,-0.44) | pinched=0 | nav_active=1
+[Mission] GRASP target=None verified=1/3
+[自动触发] OpenCV 在 0.44m 处发现黄方块 -> 切入 PPO 抓举模式！
+[Drive] ppo cmd=(-0.070,-0.117,0.061) actual=(0.035,0.154,-0.097) RTF=0.96
+[状态心跳] GRASP    | pos=(-0.46,-0.41) | pinched=0 | nav_active=0
+[Drive] ppo cmd=(-0.189,0.009,0.284) actual=(-0.105,0.112,-0.735) RTF=0.95
+[状态心跳] GRASP    | pos=(-0.37,-0.22) | pinched=0 | nav_active=0
+[Mission] CLEAR target=[2.7348633116894123, 0.705936247274449] verified=1/3
+[抓取成功!] 方块已稳稳举高 -> 锁死机械臂进入【CARRY】模式，自动运回绿色回收区！
+[Mission] RETURN target=[2.7348633116894123, 0.705936247274449] verified=1/3
+[Drive] nav cmd=(-0.106,0.000,0.178) actual=(-0.103,0.000,0.176) RTF=0.89
+[状态心跳] CARRY    | pos=(-0.23,-0.00) | pinched=1 | nav_active=1
+[Drive] nav cmd=(-0.011,0.000,0.330) actual=(-0.008,0.000,0.319) RTF=0.88
+[状态心跳] CARRY    | pos=(-0.20,+0.06) | pinched=1 | nav_active=1
+[Drive] nav cmd=(0.062,0.000,0.572) actual=(0.049,-0.001,0.574) RTF=0.86
+[状态心跳] CARRY    | pos=(-0.18,+0.04) | pinched=1 | nav_active=1
+[Drive] nav cmd=(0.333,0.000,-0.075) actual=(0.325,-0.001,-0.020) RTF=0.83
+[状态心跳] CARRY    | pos=(+0.34,+0.05) | pinched=1 | nav_active=1
+[Drive] nav cmd=(0.317,0.000,-0.017) actual=(0.316,0.001,-0.047) RTF=0.84
+[状态心跳] CARRY    | pos=(+1.15,+0.02) | pinched=1 | nav_active=1
+[Drive] nav cmd=(0.094,0.000,0.284) actual=(0.091,-0.001,0.274) RTF=0.85
+[状态心跳] CARRY    | pos=(+1.56,-0.03) | pinched=1 | nav_active=1
+[Drive] nav cmd=(0.363,0.000,0.031) actual=(0.344,-0.002,0.038) RTF=0.86
+[状态心跳] CARRY    | pos=(+1.99,+0.23) | pinched=1 | nav_active=1
+[Mission] PLACE target=[2.7348633116894123, 0.705936247274449] verified=1/3
+[Drive] nav cmd=(0.000,0.000,0.000) actual=(-0.000,0.000,0.000) RTF=0.92
+[状态心跳] CARRY    | pos=(+2.42,+0.54) | pinched=1 | nav_active=1
+[Drive] nav cmd=(0.000,0.000,0.000) actual=(-0.000,0.000,0.000) RTF=0.93
+[状态心跳] CARRY    | pos=(+2.42,+0.54) | pinched=1 | nav_active=1
+[Drive] nav cmd=(0.000,0.000,0.000) actual=(-0.000,0.000,0.000) RTF=0.93
+[状态心跳] CARRY    | pos=(+2.42,+0.54) | pinched=1 | nav_active=1
+[Mission] RETURN target=[2.9267035400332304, 0.7276491759206724] verified=1/3
+[Drive] nav cmd=(0.092,0.000,-0.238) actual=(0.092,0.001,-0.238) RTF=0.92
+[状态心跳] CARRY    | pos=(+2.65,+0.65) | pinched=1 | nav_active=1
+[Mission] PLACE target=[2.9267035400332304, 0.7276491759206724] verified=1/3
+[Mission] DROP target=None verified=1/3
+[到达绿色回收区!] 自动进入【DROP】模式，松爪放下黄方块！
+[Mission] SEARCH target=None verified=2/3
+[Memory] 6 tracks, zone: True
+[Mission] PICK target=[2.726187342699518, -0.6057406181123368] verified=2/3
+[Drive] nav cmd=(0.000,0.000,0.520) actual=(-0.000,0.002,0.278) RTF=0.92
+[状态心跳] NAVIGATE | pos=(+2.67,+0.66) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.020,0.000,0.343) actual=(-0.017,-0.001,0.329) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+2.67,+0.65) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.015,0.000,0.416) actual=(-0.013,0.000,0.413) RTF=0.81
+[状态心跳] NAVIGATE | pos=(+2.65,+0.57) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.003,0.000,0.314) actual=(0.002,0.000,0.300) RTF=0.90
+[状态心跳] NAVIGATE | pos=(+2.66,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.014,0.000,0.019) actual=(0.009,-0.000,0.016) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+2.64,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.005,0.000,-0.016) actual=(0.000,-0.000,-0.014) RTF=0.91
+[状态心跳] NAVIGATE | pos=(+2.63,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.010,0.000,-0.036) actual=(0.006,0.000,-0.032) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.62,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.008,0.000,-0.005) actual=(0.002,0.000,-0.004) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.61,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.006,0.000,-0.010) actual=(0.002,0.000,-0.008) RTF=0.92
+[状态心跳] NAVIGATE | pos=(+2.61,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.004,0.000,-0.004) actual=(0.000,0.000,-0.003) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+2.60,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.005,0.000,-0.006) actual=(-0.000,-0.000,-0.000) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.60,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.002,0.000,-0.001) actual=(0.000,-0.000,0.000) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.60,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.001,0.000,-0.010) actual=(0.000,0.000,-0.000) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.60,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.003,0.000,-0.002) actual=(0.000,-0.000,-0.000) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.60,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.000,0.000,1.000) actual=(0.001,-0.000,0.996) RTF=0.91
+[状态心跳] NAVIGATE | pos=(+2.60,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.015,0.000,0.237) actual=(-0.010,-0.001,0.298) RTF=0.88
+[状态心跳] NAVIGATE | pos=(+2.59,+0.57) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.007,0.000,-0.284) actual=(-0.005,-0.000,-0.262) RTF=0.82
+[状态心跳] NAVIGATE | pos=(+2.59,+0.57) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.005,0.000,-0.333) actual=(0.004,-0.000,-0.318) RTF=0.88
+[状态心跳] NAVIGATE | pos=(+2.59,+0.59) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.011,0.000,-0.038) actual=(0.008,0.000,-0.039) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.57,+0.57) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.000,0.000,-0.025) actual=(0.000,-0.000,-0.022) RTF=0.87
+[状态心跳] NAVIGATE | pos=(+2.56,+0.56) | pinched=0 | nav_active=1
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,0.000) RTF=0.92
+[状态心跳] NAVIGATE | pos=(+2.56,+0.56) | pinched=0 | nav_active=0
+[Drive] nav cmd=(0.004,0.000,-0.015) actual=(0.001,0.000,-0.009) RTF=0.92
+[状态心跳] NAVIGATE | pos=(+2.56,+0.56) | pinched=0 | nav_active=1
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,0.000) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+2.55,+0.56) | pinched=0 | nav_active=0
+[Drive] nav cmd=(0.001,0.000,0.002) actual=(0.000,-0.000,0.000) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.55,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.001,0.000,-0.006) actual=(0.000,0.000,-0.002) RTF=0.92
+[状态心跳] NAVIGATE | pos=(+2.55,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.003,0.000,-0.015) actual=(0.000,0.000,-0.008) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.55,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.003,0.000,-0.009) actual=(0.000,-0.000,-0.006) RTF=0.91
+[状态心跳] NAVIGATE | pos=(+2.55,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.008,0.000,-0.004) actual=(0.000,0.000,-0.002) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.55,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.003,0.000,0.001) actual=(0.000,0.000,-0.000) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.55,+0.56) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.070,0.000,-0.027) actual=(0.031,0.000,-0.007) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+2.55,+0.56) | pinched=0 | nav_active=1
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.026,0.001,-0.005) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.31,+0.45) | pinched=0 | nav_active=0
+[Drive] nav cmd=(0.180,0.000,0.125) actual=(0.159,-0.000,0.110) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.14,+0.38) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.136,0.000,0.350) actual=(0.121,-0.001,0.339) RTF=0.92
+[状态心跳] NAVIGATE | pos=(+1.85,+0.14) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.081,0.000,0.391) actual=(0.078,-0.001,0.391) RTF=0.92
+[状态心跳] NAVIGATE | pos=(+1.83,-0.20) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.138,0.000,-0.107) actual=(0.132,0.001,-0.082) RTF=0.96
+[状态心跳] NAVIGATE | pos=(+2.26,-0.44) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.149,0.000,0.345) actual=(0.122,-0.007,0.315) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+2.62,-0.62) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.077,0.000,0.271) actual=(-0.023,-0.008,0.105) RTF=0.88
+[状态心跳] NAVIGATE | pos=(+2.71,-0.67) | pinched=0 | nav_active=1
+[Mission] ALIGN target=[2.726187342699518, -0.6057406181123368] verified=2/3
+[Drive] nav cmd=(-0.080,0.000,0.000) actual=(-0.076,0.001,0.004) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+2.55,-0.83) | pinched=0 | nav_active=1
+[Mission] GRASP target=None verified=2/3
+[自动触发] OpenCV 在 0.35m 处发现黄方块 -> 切入 PPO 抓举模式！
+[Drive] ppo cmd=(-0.160,0.099,-0.636) actual=(-0.118,0.041,0.563) RTF=0.91
+[状态心跳] GRASP    | pos=(+2.56,-0.95) | pinched=0 | nav_active=0
+[Drive] ppo cmd=(-0.160,0.146,-1.200) actual=(-0.143,0.137,-0.481) RTF=0.90
+[状态心跳] GRASP    | pos=(+2.48,-1.23) | pinched=0 | nav_active=0
+[Drive] ppo cmd=(-0.216,-0.201,-0.322) actual=(-0.030,-0.051,0.151) RTF=0.95
+[状态心跳] GRASP    | pos=(+2.40,-1.43) | pinched=1 | nav_active=0
+[Mission] CLEAR target=[2.9267035400332304, 0.7276491759206724] verified=2/3
+[抓取成功!] 方块已稳稳举高 -> 锁死机械臂进入【CARRY】模式，自动运回绿色回收区！
+[Mission] RETURN target=[2.9267035400332304, 0.7276491759206724] verified=2/3
+[Drive] nav cmd=(0.137,0.000,0.179) actual=(0.118,-0.000,0.128) RTF=0.88
+[状态心跳] CARRY    | pos=(+2.42,-1.47) | pinched=1 | nav_active=1
+[Drive] nav cmd=(0.264,0.000,0.111) actual=(0.260,-0.002,0.101) RTF=0.84
+[状态心跳] CARRY    | pos=(+2.40,-0.90) | pinched=1 | nav_active=1
+[Drive] nav cmd=(0.100,0.000,0.198) actual=(0.098,-0.000,0.185) RTF=0.83
+[状态心跳] CARRY    | pos=(+2.25,-0.44) | pinched=1 | nav_active=1
+[Drive] nav cmd=(0.179,0.000,0.142) actual=(0.168,-0.000,0.171) RTF=0.85
+[状态心跳] CARRY    | pos=(+2.08,-0.28) | pinched=1 | nav_active=1
+[Drive] nav cmd=(0.040,0.000,-0.205) actual=(0.028,0.000,-0.185) RTF=0.85
+[状态心跳] CARRY    | pos=(+1.86,-0.18) | pinched=1 | nav_active=1
+[Drive] nav cmd=(0.114,0.000,-0.410) actual=(0.107,0.001,-0.405) RTF=0.87
+[状态心跳] CARRY    | pos=(+1.78,-0.04) | pinched=1 | nav_active=1
+[Drive] nav cmd=(0.236,0.000,-0.422) actual=(0.198,0.002,-0.399) RTF=0.90
+[状态心跳] CARRY    | pos=(+1.90,+0.25) | pinched=1 | nav_active=1
+[Mission] PLACE target=[2.9267035400332304, 0.7276491759206724] verified=2/3
+[Drive] nav cmd=(0.090,0.090,0.000) actual=(0.091,0.087,-0.020) RTF=0.92
+[状态心跳] CARRY    | pos=(+2.58,+0.49) | pinched=1 | nav_active=1
+[Mission] DROP target=None verified=2/3
+[到达绿色回收区!] 自动进入【DROP】模式，松爪放下黄方块！
+[Mission] DONE target=None verified=3/3

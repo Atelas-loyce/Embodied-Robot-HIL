@@ -1,0 +1,29 @@
+diff --git a/my_lekiwi_rl/patrol_shape.py b/my_lekiwi_rl/patrol_shape.py
+index 52fae0a..36d4748 100644
+--- a/my_lekiwi_rl/patrol_shape.py
++++ b/my_lekiwi_rl/patrol_shape.py
+@@ -1,4 +1,5 @@
+ """Conservative 2-D cruise envelope in base_link metres, +X forward."""
++import os
+ import math
+ import json
+ from pathlib import Path
+@@ -29,7 +30,17 @@ def build():
+     ctrl['FollowPath']['CostCritic'].update(consider_footprint=True, trajectory_point_step=1)
+     ctrl['general_goal_checker']['xy_goal_tolerance'] = .15
+     config['collision_monitor']['ros__parameters']['FootprintApproach']['min_points'] = 2
+-    path = Path.home()/'.ros/lekiwi_patrol_nav2.yaml'
++    profile = os.getenv("LEKIWI_PERF","base")
++    if profile in ("A","B","C"):
++        # MPPI and smoother must agree on the lateral degree of freedom.
++        ctrl['min_y_velocity_threshold'] = .001
++        ctrl['FollowPath'].update(motion_model='Omni', vx_max=.27, vx_min=-.22,
++                                  vy_max=.22, wz_max=1.15, ax_max=.8, ax_min=-.8,
++                                  ay_max=.7, az_max=2.0, visualize=False)
++        smooth = config['velocity_smoother']['ros__parameters']
++        smooth.update(max_velocity=[.27,.22,1.15],min_velocity=[-.22,-.22,-1.15],
++                      max_accel=[.8,.7,2.], max_decel=[-.8,-.7,-2.])
++    path = Path.home()/'.ros'/f'lekiwi_patrol_nav2_{os.getenv("ROS_DOMAIN_ID","default")}.yaml'
+     path.parent.mkdir(exist_ok=True)
+     path.write_text(yaml.safe_dump(config,sort_keys=False))
+     print(path)

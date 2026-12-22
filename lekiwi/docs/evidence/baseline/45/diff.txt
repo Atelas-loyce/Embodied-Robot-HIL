@@ -1,0 +1,187 @@
+diff --git a/my_lekiwi_rl/collection.py b/my_lekiwi_rl/collection.py
+index f750e77..6fed5fa 100644
+--- a/my_lekiwi_rl/collection.py
++++ b/my_lekiwi_rl/collection.py
+@@ -1,4 +1,5 @@
+ """Collection decisions use camera observations and odometry only."""
++import os
+ import math
+ import uuid
+ import numpy as np
+@@ -8,6 +9,7 @@ class Mission:
+     limit = 3
+
+     def __init__(self, survey=False):
++        self.precise = os.getenv("LEKIWI_PERF")=="C"
+         self.survey = survey
+         self.ready = not survey
+         self.session = uuid.uuid4().hex
+@@ -88,6 +90,10 @@ class Mission:
+             self.stationary+=1
+             return (0.,0.,0.)
+         self.stationary=0
++        if self.precise:
++            # Same terminal thresholds, speed and yaw limits. Converge together.
++            forward = np.clip(1.6*error,-.08,.08) if abs(a)<.30 else 0.
++            return (float(forward),0.,float(np.clip(2.4*a,-.6,.6)))
+         return (float(np.clip(error,-.08,.08)) if abs(a)<.18 else 0.,0.,float(np.clip(2*a,-.6,.6)))
+
+
+diff --git a/my_lekiwi_rl/patrol_shape.py b/my_lekiwi_rl/patrol_shape.py
+index 52fae0a..36d4748 100644
+--- a/my_lekiwi_rl/patrol_shape.py
++++ b/my_lekiwi_rl/patrol_shape.py
+@@ -1,4 +1,5 @@
+ """Conservative 2-D cruise envelope in base_link metres, +X forward."""
++import os
+ import math
+ import json
+ from pathlib import Path
+@@ -29,7 +30,17 @@ def build():
+     ctrl['FollowPath']['CostCritic'].update(consider_footprint=True, trajectory_point_step=1)
+     ctrl['general_goal_checker']['xy_goal_tolerance'] = .15
+     config['collision_monitor']['ros__parameters']['FootprintApproach']['min_points'] = 2
+-    path = Path.home()/'.ros/lekiwi_patrol_nav2.yaml'
++    profile = os.getenv("LEKIWI_PERF","base")
++    if profile in ("A","B","C"):
++        # MPPI and smoother must agree on the lateral degree of freedom.
++        ctrl['min_y_velocity_threshold'] = .001
++        ctrl['FollowPath'].update(motion_model='Omni', vx_max=.27, vx_min=-.22,
++                                  vy_max=.22, wz_max=1.15, ax_max=.8, ax_min=-.8,
++                                  ay_max=.7, az_max=2.0, visualize=False)
++        smooth = config['velocity_smoother']['ros__parameters']
++        smooth.update(max_velocity=[.27,.22,1.15],min_velocity=[-.22,-.22,-1.15],
++                      max_accel=[.8,.7,2.], max_decel=[-.8,-.7,-2.])
++    path = Path.home()/'.ros'/f'lekiwi_patrol_nav2_{os.getenv("ROS_DOMAIN_ID","default")}.yaml'
+     path.parent.mkdir(exist_ok=True)
+     path.write_text(yaml.safe_dump(config,sort_keys=False))
+     print(path)
+diff --git a/my_lekiwi_rl/ros2_frontier_explorer.py b/my_lekiwi_rl/ros2_frontier_explorer.py
+index 8e9256f..7b85415 100644
+--- a/my_lekiwi_rl/ros2_frontier_explorer.py
++++ b/my_lekiwi_rl/ros2_frontier_explorer.py
+@@ -24,6 +24,9 @@ def yaw(q):
+ class Explorer(Node):
+     def __init__(self):
+         super().__init__('lekiwi_frontier')
++        self.fast = os.getenv("LEKIWI_PERF") in ("B","C")
++        self.precise = os.getenv("LEKIWI_PERF") == "C"
++        self.search_after = 0.
+         self.tf = Buffer()
+         self.listener = TransformListener(self.tf,self)
+         self.nav = ActionClient(self,NavigateToPose,'navigate_to_pose')
+@@ -71,6 +74,9 @@ class Explorer(Node):
+         m = json.loads(msg.data) or {}
+         task=m.get('task')
+         self.zone_odom=(m.get('zone') or {}).get('xyz')
++        if self.fast and task and self.task and task['phase']=='SEARCH' and self.task['phase'] in ('DROP','ALIGN','GRASP'):
++            # Give the local feedback gate time to select the next remembered object.
++            self.search_after = time.monotonic() + .85
+         if task != self.task:
+             if task and (not self.task or task['session']!=self.task['session']):
+                 self.scanned.clear()
+@@ -90,6 +96,7 @@ class Explorer(Node):
+             if abs(self.get_clock().now().nanoseconds-rclpy.time.Time.from_msg(t.header.stamp).nanoseconds)>2e9:
+                 return None
+             p = t.transform.translation
++            self.heading = yaw(t.transform.rotation)
+             return p.x,p.y
+         except TransformException:
+             return None
+@@ -106,6 +113,8 @@ class Explorer(Node):
+             msg.pose.pose.position.x, msg.pose.pose.position.y = xy
+             msg.pose.pose.orientation.w = math.cos(heading/2)
+             msg.pose.pose.orientation.z = math.sin(heading/2)
++        self.progress_point = None
++        self.goal_heading = heading
+         self.active, self.goal = kind, xy
+         self.cancelled = self.handoff = False
+         self.deadline = time.monotonic() + (46 if kind=='spin' else 90)
+@@ -132,7 +141,7 @@ class Explorer(Node):
+     def finish(self,ok):
+         now = time.monotonic()
+         kind, self.active, self.goal_handle = self.active, None, None
+-        self.next_plan = now+1.
++        self.next_plan = now+(.20 if self.fast else 1.)
+         if getattr(self,'handoff',False) and self.task and self.task['phase']==kind:
+             self.handoff=False
+             self.respond(True)
+@@ -212,6 +221,11 @@ class Explorer(Node):
+                     continue
+                 cost=math.dist(pos,p)+abs(radius-(.40 if task['phase']=='PICK' else .31))-.35*min(gap,.8)
+                 cost+=.2*math.cos(angle-task['attempt']*2.4) if task['attempt'] else 0.
++                if self.precise:
++                    # Penalize a large terminal turn; preserve all clearance exclusions.
++                    bearing=math.atan2(target[1]-pos[1],target[0]-pos[0])
++                    cost+=.14*(1-math.cos(angle-bearing))
++                    cost+=.08*(1-math.cos(angle-self.heading))
+                 options.append((cost,tuple(map(float,p)),angle))
+         if not options and not self.rejected:
+             self.hint=target
+@@ -236,6 +250,15 @@ class Explorer(Node):
+             self.log('Waiting for autonomous mode, /map and map -> base_footprint')
+             return
+         if self.active:
++            if self.fast and self.active!='spin' and not self.cancelled:
++                # Use displacement rather than distance-to-goal: valid detours may go backwards.
++                if self.progress_point is None or math.dist(pos,self.progress_point)>.10:
++                    self.progress_point, self.progress_stamp = pos,now
++                elif now-self.progress_stamp> (7. if self.active in ('frontier','survey') else 12.):
++                    self.log(f"Stalled {self.active}, requesting alternate approach")
++                    self.failed=True
++                    self.cancel()
++                    return
+             if self.active in ('frontier','survey') and not self.cancelled and (
+                     math.dist(pos,self.goal)<.20 or now>self.deadline-60):
+                 if math.dist(pos,self.goal)>=.20:
+@@ -244,7 +267,12 @@ class Explorer(Node):
+                 return
+             if self.active in ('PICK','RETURN') and not self.cancelled:
+                 # Last centimetres and residual yaw are handled by the local alignment controller.
+-                if math.dist(pos,self.goal)<.18 and now>self.deadline-86:
++                handoff = math.dist(pos,self.goal)<.18 and now>self.deadline-86
++                if self.precise:
++                    # Do not pass a backwards-facing gripper to the translation-only PLACE servo.
++                    err = abs(math.remainder(self.goal_heading-self.heading,2*math.pi))
++                    handoff = math.dist(pos,self.goal)<.14 and err<(.45 if self.active=='RETURN' else .65)
++                if handoff:
+                     self.handoff=True
+                     self.cancel()
+                     return
+@@ -264,6 +292,8 @@ class Explorer(Node):
+         self.hint=None
+         if self.collection(pos,grid,info,now):
+             return
++        if now < self.search_after:
++            return
+         if self.need_scan:
+             self.need_scan = False
+             # Check actual arrival, since Nav2 accepts goals within a tolerance.
+@@ -272,18 +302,23 @@ class Explorer(Node):
+             x = (math.cos(angle)*dx+math.sin(angle)*dy)/info.resolution
+             y = (math.cos(angle)*dy-math.sin(angle)*dx)/info.resolution
+             rr, cc = np.where(grid > 20)
+-            if np.all(np.hypot(cc+.5-x, rr+.5-y)*info.resolution > SWEEP_RADIUS + .71*info.resolution):
++            if self.fast and self.scanned and min(math.dist(pos,q) for q in self.scanned)<.53:
++                self.log('Recent scan nearby, continuing to next viewpoint')
++                self.scanned.append(pos)
++            elif np.all(np.hypot(cc+.5-x, rr+.5-y)*info.resolution > SWEEP_RADIUS + .71*info.resolution):
+                 self.send('spin',pos)
+                 return
+-            self.log('Skipping spin: obstacle in arm sweep')
+-            self.scanned.append(pos)  # do not repeat an unsafe spin at this viewpoint
++            else:
++                self.log('Skipping spin: obstacle in arm sweep')
++                self.scanned.append(pos)  # do not repeat an unsafe spin at this viewpoint
+         started = time.perf_counter()
+         target = choose(grid,info.resolution,(o.position.x,o.position.y,yaw(o.orientation)),
+                         pos,self.scanned,[p for p,_ in self.blocked],self.hint)
+         if os.getenv("LEKIWI_MEASURE"):
+             print("FRONTIER_S",time.perf_counter()-started,flush=True)
+         if target:
+-            self.send(target[2],target[:2])
++            heading = math.atan2(target[1]-pos[1],target[0]-pos[0]) if self.fast else 0.
++            self.send(target[2],target[:2],heading)
+         else:
+             self.log(f'No eligible viewpoint; free={np.sum(grid==0)}, size={grid.shape}, origin={o.position.x:.2f},{o.position.y:.2f}, robot={pos[0]:.2f},{pos[1]:.2f}')
+             self.next_plan = now+3.

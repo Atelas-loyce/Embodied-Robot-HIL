@@ -1,0 +1,6 @@
+/lekiwi_repo/
+/performance/
+**/bench_results/
+*.pt
+!my_lekiwi_rl/checkpoints/lekiwi_pick_best.pt
+MUJOCO_LOG.TXT

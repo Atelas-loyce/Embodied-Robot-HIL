@@ -1,0 +1,73 @@
+[Agent] {"event": "plan", "instruction": "回收两个黄色方块，优先最近的", "model": "qwen2.5vl:3b", "count": 2, "order": "nearest", "survey": true}
+[Random scene] seed=42. Do not run legacy ros2_auto_patrol.
+[SIL 模式] 使用本地软件三轮 PID 控制器 (如需硬件在环，请加参数 --stm32 COM5)
+============================================================================
+阶段 2: 3 房间巡检 + SLAM/Nav2 + OpenCV 视觉 + 你的 PPO Pick & Place 闭环!
+  1. 用 RViz2 [Nav2 Goal] 或 方向键 开进任意房间找黄方块
+  2. 靠近黄方块 (<0.60m) 自动切入【GRASP】用你训好的 PPO 夹起举高
+  3. 举起后自动切入【CARRY】锁死机械臂，用 Nav2 或方向键开回绿色回收区自动【DROP】放下!
+============================================================================
+[Drive] legacy=False physics=0.5ms control=20ms
+[Mission] AGENT Space pauses / P resumes
+[Memory] 2 tracks, zone: True
+[Agent] {"event": "observation", "instruction": "回收两个黄色方块，优先最近的", "order": "nearest", "remaining": 2, "zone_known": false, "tracks": 2, "need_survey": true, "candidates": {}, "last_result": "start"}
+[ROS2 TCP] 已连上 WSL2 桥接服务端 (127.0.0.1:16089)！
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,0.000) RTF=0.00
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,0.000) RTF=1.02
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Agent] {"event": "discard_stale"}
+[Agent] {"event": "observation", "instruction": "回收两个黄色方块，优先最近的", "order": "nearest", "remaining": 2, "zone_known": true, "tracks": 2, "need_survey": true, "candidates": {}, "last_result": "start"}
+[Agent] {"event": "action", "proposed": "explore_frontier", "executed": "explore_frontier", "source": "ollama"}
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,-0.000) RTF=0.98
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Memory] 3 tracks, zone: True
+[Agent] {"event": "observation", "instruction": "回收两个黄色方块，优先最近的", "order": "nearest", "remaining": 2, "zone_known": true, "tracks": 3, "need_survey": false, "candidates": {"recycle_1": 0.456, "recycle_2": 0.538, "recycle_3": 0.834}, "last_result": "start"}
+[Agent] {"event": "action", "proposed": "recycle_1", "executed": "recycle_1", "source": "ollama"}
+[Mission] PICK target=[0.43043755379584236, -0.14515782411177702] verified=0/2
+[Drive] nav cmd=(0.000,0.000,0.000) actual=(0.000,0.000,-0.000) RTF=0.97
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=1
+[Mission] ALIGN target=[0.43043755379584236, -0.14515782411177702] verified=0/2
+[Mission] GRASP target=None verified=0/2
+[自动触发] OpenCV 在 0.44m 处发现黄方块 -> 切入 PPO 抓举模式！
+[Drive] ppo cmd=(-0.280,-0.034,0.017) actual=(-0.138,-0.003,0.143) RTF=0.96
+[状态心跳] GRASP    | pos=(+0.10,-0.09) | pinched=0 | nav_active=0
+[Mission] CLEAR target=[0.8913623447973156, 0.029635333311951347] verified=0/2
+[抓取成功!] 方块已稳稳举高 -> 锁死机械臂进入【CARRY】模式，自动运回绿色回收区！
+[Mission] RETURN target=[0.8913623447973156, 0.029635333311951347] verified=0/2
+[Drive] nav cmd=(0.221,0.000,0.018) actual=(0.207,0.001,-0.019) RTF=0.94
+[状态心跳] CARRY    | pos=(+0.11,-0.15) | pinched=1 | nav_active=1
+[Mission] PLACE target=[0.8913623447973156, 0.029635333311951347] verified=0/2
+[Drive] nav cmd=(0.090,0.042,0.000) actual=(0.087,0.042,0.005) RTF=0.80
+[状态心跳] CARRY    | pos=(+0.52,-0.04) | pinched=1 | nav_active=1
+[Mission] DROP target=None verified=0/2
+[到达绿色回收区!] 自动进入【DROP】模式，松爪放下黄方块！
+[Agent] {"event": "result", "target": 1, "phase": "DROP", "success": true}
+[Mission] SEARCH target=None verified=1/2
+[Memory] 4 tracks, zone: True
+[Drive] nav cmd=(0.000,0.000,0.320) actual=(0.000,-0.000,0.051) RTF=0.75
+[状态心跳] NAVIGATE | pos=(+0.56,-0.01) | pinched=0 | nav_active=1
+[Agent] {"event": "observation", "instruction": "回收两个黄色方块，优先最近的", "order": "nearest", "remaining": 1, "zone_known": true, "tracks": 2, "need_survey": false, "candidates": {"recycle_2": 0.235, "recycle_3": 0.509}, "last_result": {"target": 1, "phase": "DROP", "success": true}}
+[Agent] {"event": "action", "proposed": "recycle_2", "executed": "recycle_2", "source": "ollama"}
+[Mission] PICK target=[0.5014289279789252, 0.21202365066325732] verified=1/2
+[Drive] nav cmd=(-0.024,0.000,0.225) actual=(-0.020,0.000,0.188) RTF=0.84
+[状态心跳] NAVIGATE | pos=(+0.56,-0.02) | pinched=0 | nav_active=1
+[Mission] ALIGN target=[0.5014289279789252, 0.21202365066325732] verified=1/2
+[Drive] nav cmd=(-0.075,0.000,0.049) actual=(-0.073,-0.000,0.064) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+0.54,-0.11) | pinched=0 | nav_active=1
+[Mission] GRASP target=None verified=1/2
+[自动触发] OpenCV 在 0.36m 处发现黄方块 -> 切入 PPO 抓举模式！
+[Drive] ppo cmd=(-0.192,0.014,-0.445) actual=(-0.038,-0.004,-0.717) RTF=0.94
+[状态心跳] GRASP    | pos=(+0.53,-0.16) | pinched=0 | nav_active=0
+[Mission] CLEAR target=[0.926663036265978, 0.018963391217175888] verified=1/2
+[抓取成功!] 方块已稳稳举高 -> 锁死机械臂进入【CARRY】模式，自动运回绿色回收区！
+[Drive] nav cmd=(0.057,0.063,0.000) actual=(0.056,0.059,0.001) RTF=0.89
+[状态心跳] CARRY    | pos=(+0.51,-0.36) | pinched=1 | nav_active=1
+[Mission] RETURN target=[0.926663036265978, 0.018963391217175888] verified=1/2
+[Drive] nav cmd=(0.090,0.000,-0.449) actual=(0.088,0.001,-0.439) RTF=0.84
+[状态心跳] CARRY    | pos=(+0.52,-0.22) | pinched=1 | nav_active=1
+[Mission] PLACE target=[0.926663036265978, 0.018963391217175888] verified=1/2
+[Mission] DROP target=None verified=1/2
+[到达绿色回收区!] 自动进入【DROP】模式，松爪放下黄方块！
+[Agent] {"event": "result", "target": 2, "phase": "DROP", "success": true}
+[Mission] DONE target=None verified=2/2

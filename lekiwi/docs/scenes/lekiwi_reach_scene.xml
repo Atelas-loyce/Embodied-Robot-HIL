@@ -1,0 +1,30 @@
+<mujoco model="lekiwi_reach_scene">
+  <include file="lekiwi/lekiwi.xml"/>
+
+  <option timestep="0.002" cone="elliptic" impratio="10"/>
+
+  <statistic center="0.2 0.0 0.1" extent="1.2"/>
+
+  <visual>
+    <headlight diffuse="0.65 0.65 0.65" ambient="0.35 0.35 0.35" specular="0.1 0.1 0.1"/>
+    <rgba haze="0.15 0.25 0.35 1"/>
+    <global azimuth="135" elevation="-22" offheight="640"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0.05 0.08 0.12" width="512" height="3072"/>
+    <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="0.22 0.28 0.34" rgb2="0.14 0.18 0.23"
+      markrgb="0.7 0.7 0.7" width="300" height="300"/>
+    <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="6 6" reflectance="0.15"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 2.0" dir="0 0 -1" directional="true"/>
+    <geom name="floor" pos="0 0 -0.1" size="5 5 0.05" type="plane" material="groundplane"/>
+
+    <!-- 红色 3D 目标球 (mocap 刚体，无碰撞，训练与验收时动态移动) -->
+    <body name="target_ball" mocap="true" pos="0.55 0.0 0.12">
+      <geom name="target_sphere" type="sphere" size="0.032" rgba="1.0 0.18 0.18 0.88" contype="0" conaffinity="0"/>
+    </body>
+  </worldbody>
+</mujoco>

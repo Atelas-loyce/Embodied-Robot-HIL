@@ -1,0 +1,101 @@
+diff --git a/my_lekiwi_rl/lekiwi_patrol_sim.py b/my_lekiwi_rl/lekiwi_patrol_sim.py
+index c28e4c5..ec95d9d 100644
+--- a/my_lekiwi_rl/lekiwi_patrol_sim.py
++++ b/my_lekiwi_rl/lekiwi_patrol_sim.py
+@@ -39,6 +39,7 @@ NUM_LIDAR_RAYS = 360
+ LIDAR_MAX_RANGE = 8.0
+ LIDAR_Z_OFFSET = 0.42
+ from .collection import Mission
++from . import perf_trace as trace
+ from .patrol_drive import PatrolDrive, DT
+ from .scene_randomizer import sample, apply_layout
+ from .semantic_memory import Memory, detect
+@@ -96,6 +97,9 @@ def render_hits(model, data, renderer, camera):
+                   data.cam_xmat[camera].reshape(3,3)), cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+
+
++detect = trace.timed("detect", detect)
++render_hits = trace.timed("render", render_hits)
++
+ def survey_hits(model, data, renderer, camera):
+     """Extra simulated RGB-D view, 30 degrees down. Restore the grasp camera."""
+     base = data.body("base_plate_layer_1_link")
+@@ -301,6 +305,8 @@ def main() -> None:
+     policy = ActorCritic(ckpt["obs_dim"], ckpt["act_dim"], tuple(ckpt["hidden_dims"]))
+     policy.load_state_dict(ckpt["state_dict"])
+     policy.eval()
++    if trace.root:
++        policy.act_deterministic = trace.timed("ppo",policy.act_deterministic)
+
+     model = load_patrol_model()
+     data = mujoco.MjData(model)
+@@ -478,8 +484,11 @@ def main() -> None:
+             viewer.cam.azimuth = 135
+             viewer.cam.elevation = -42
+
++            probe = trace.Trace(model) if trace.root else None
+             while viewer.is_running():
+                 t0 = time.perf_counter()
++                if probe:
++                    phase0, retry0 = mission.phase, mission.attempt
+                 now = time.time()
+                 if paused and mission:
+                     ros_client.poll_cmd()
+@@ -503,7 +512,10 @@ def main() -> None:
+                         memory.target["xyz"] = pinch_center.tolist()
+                     if state == "NAVIGATE" and memory.target:
+                         memory.release(pinch_center, "lost")
++                    mark = time.perf_counter()
+                     memory.observe(hits, now, state)
++                    if probe:
++                        trace.write("memory",mark,time.perf_counter()-mark)
+                     if (drop_xy is None and memory.zone) or old_count != len(memory.cubes):
+                         print("[Memory]",len(memory.cubes),"tracks, zone:",bool(memory.zone))
+                     if memory.zone and not args.fixed_scene:
+@@ -749,6 +761,8 @@ def main() -> None:
+                         f"pinched={int(check_any_cube_pinched())} | nav_active={int(nav_active)}"
+                     )
+
++                if probe:
++                    probe.step(data,mission,memory,phase0,yaw,t0,retry0)
+                 viewer.sync()
+                 dt = time.perf_counter() - t0
+                 if dt < control_dt:
+diff --git a/my_lekiwi_rl/ros2_frontier_explorer.py b/my_lekiwi_rl/ros2_frontier_explorer.py
+index c0417f2..8e9256f 100644
+--- a/my_lekiwi_rl/ros2_frontier_explorer.py
++++ b/my_lekiwi_rl/ros2_frontier_explorer.py
+@@ -1,5 +1,6 @@
+ """Run in ROS 2 Jazzy alongside the bridge, SLAM and Nav2."""
+ import json
++import os
+ import math
+ import time
+ import numpy as np
+@@ -45,8 +46,14 @@ class Explorer(Node):
+                        reliability=ReliabilityPolicy.RELIABLE))
+         self.create_subscription(String,'/lekiwi_state',self.state_cb,10)
+         self.create_subscription(String,'/lekiwi_memory',self.memory_cb,10)
++        if os.getenv("LEKIWI_MEASURE"):
++            from nav_msgs.msg import Path
++            self.create_subscription(Path, "/plan", self.plan_sample, 10)
+         self.timer = self.create_timer(.25,self.tick)
+
++    def plan_sample(self, msg):
++        print("PLAN", self.active, len(msg.poses), flush=True)
++
+     def log(self, msg):
+         if msg != self.last_log:
+             self.get_logger().info(msg)
+@@ -270,8 +277,11 @@ class Explorer(Node):
+                 return
+             self.log('Skipping spin: obstacle in arm sweep')
+             self.scanned.append(pos)  # do not repeat an unsafe spin at this viewpoint
++        started = time.perf_counter()
+         target = choose(grid,info.resolution,(o.position.x,o.position.y,yaw(o.orientation)),
+                         pos,self.scanned,[p for p,_ in self.blocked],self.hint)
++        if os.getenv("LEKIWI_MEASURE"):
++            print("FRONTIER_S",time.perf_counter()-started,flush=True)
+         if target:
+             self.send(target[2],target[:2])
+         else:

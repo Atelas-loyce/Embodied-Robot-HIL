@@ -1,0 +1,8 @@
+torch
+mujoco==3.11.0
+numpy
+opencv-python
+matplotlib
+psutil
+pyserial
+scipy
