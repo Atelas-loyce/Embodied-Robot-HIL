@@ -3,32 +3,16 @@ import json
 import math
 import re
 import time
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
 from .collection import Mission
+from .agent_tools import available_actions, list_discoveries
+from .ollama_api import MODEL, ask
 
-MODEL = "qwen2.5vl:3b"
-PLAN = dict(count=[0, 1, 2, 3], order=["nearest", "farthest", "any"],
+PLAN = dict(count=[0, 1, 2, 3], order=["nearest", "farthest", "any", "first_seen"],
             survey=[False, True])
-
-
-def ask(prompt, fields):
-    props = {k: {"enum": values, "type": {str:"string", int:"integer", bool:"boolean"}[type(values[0])]}
-             for k, values in fields.items()}
-    schema = dict(type="object", properties=props, required=list(props), additionalProperties=False)
-    payload = dict(model=MODEL, prompt=prompt, stream=False, format=schema,
-                   options=dict(temperature=0, num_predict=96, num_ctx=2048))
-    req = urllib.request.Request("http://127.0.0.1:11434/api/generate",
-                                 json.dumps(payload).encode(), {"Content-Type":"application/json"})
-    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=30) as res:
-        answer = json.loads(json.load(res)["response"])
-    if not isinstance(answer, dict) or answer.keys() != fields.keys() or any(
-            type(answer[k]) != type(v[0]) or answer[k] not in v for k,v in fields.items()):
-        raise ValueError("invalid tool response")
-    return answer
 
 
 def plan(text):
@@ -38,7 +22,7 @@ def plan(text):
         raise ValueError("请提供肯定的回收任务")
     result = ask("""解析黄色方块回收任务。count 是回收数量，全部或没指定数量填3，
 只取一个填1，两个填2。非回收任务、其他物品、否定回收、超出3个填0。
-order 最近优先 nearest，最远优先 farthest，未指定 any。
+order 最近优先 nearest，最远优先 farthest，最先发现或第一次看到的那个填 first_seen（仅一个），未指定 any。
 survey 只有明确要求找齐全部目标再抓才为 true，否则 false。
 指令：""" + text, PLAN)
     # Explicit delivery constraints take priority over a small model's reading of survey counts.
@@ -46,6 +30,8 @@ survey 只有明确要求找齐全部目标再抓才为 true，否则 false。
     if match and result["count"]:
         digit = match[1]
         result["count"] = int(digit) if digit.isascii() else {"一":1,"二":2,"两":2,"三":3}.get(digit,0)
+    if result["order"] == "first_seen" and result["count"] != 1:
+        raise ValueError("按首次发现选择时请明确只回收一个方块")
     if "找齐" in text or "全部找到" in text:
         result["survey"]=True
     if "最远" in text:
@@ -58,11 +44,12 @@ survey 只有明确要求找齐全部目标再抓才为 true，否则 false。
 
 
 def choose(state):
-    ranked = sorted(state["candidates"],key=state["candidates"].get)
-    tools = ["explore_frontier"] + ranked
+    tools = available_actions(state["candidates"])
+    ranked = tools[1:]
     if ranked:
         state = dict(state, nearest=ranked[0], farthest=ranked[-1])
     return ask("""选择一个工具。地垫未知、还需勘察或无可用目标时选择 explore_frontier。
+若 order 是 first_seen，从 list_discoveries 返回的 locked_id 选择对应 recycle 工具。
 若 order 是 nearest，复制 nearest 字段的工具名；若是 farthest，复制 farthest 字段。any 时自行选择可用目标。
 recycle 包含导航、复核、抓取、返航和投放。""" +
                json.dumps(state, ensure_ascii=False), {"tool":tools})["tool"]
@@ -78,6 +65,7 @@ class AgentMission(Mission):
         self.pending = self.key = None
         self.next_query = 0
         self.last = "start"
+        self.locked_id = None
         self.log("plan", instruction=instruction, model=MODEL, **spec)
 
     def log(self, event, **fields):
@@ -101,6 +89,16 @@ class AgentMission(Mission):
             self.ready = True
         eligible = {f"recycle_{q['id']}":q for q in tracks
                     if zone and self.ready and self.retry.get(q["id"],0)<=t}
+        context = {}
+        if self.spec["order"] == "first_seen":
+            records = list_discoveries(mem.cubes)
+            if self.locked_id is None and records and zone and self.ready:
+                self.locked_id = records[0]["id"]
+                self.log("tool_result", tool="list_discoveries", records=records,
+                         locked_id=self.locked_id)
+            # Retain the referent across failed approaches, never substitute a nearer cube.
+            eligible = {k:q for k,q in eligible.items() if q["id"] == self.locked_id}
+            context = dict(list_discoveries=records[:3], locked_id=self.locked_id)
         distances = {k:round(math.dist(pos[:2], q["xyz"][:2]),3) for k,q in eligible.items()}
         key = (zone, self.ready, tuple(eligible), len(tracks), self.seq)
         now = time.monotonic()
@@ -110,7 +108,7 @@ class AgentMission(Mission):
             state = dict(instruction=self.instruction, order=self.spec["order"],
                          remaining=self.limit-len(self.delivered), zone_known=zone,
                          tracks=len(tracks), need_survey=not self.ready,
-                         candidates=distances, last_result=self.last)
+                         candidates=distances, last_result=self.last, **context)
             self.log("observation", **state)
             self.key = key
             self.next_query = now+1

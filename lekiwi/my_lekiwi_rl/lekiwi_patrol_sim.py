@@ -87,6 +87,29 @@ def compute_2d_lidar(model: mujoco.MjModel, data: mujoco.MjData, base_body_id: i
     return ranges
 
 
+def lidar_clearance(ranges: list[float]) -> dict[str, float]:
+    """Summarize 360-deg LiDAR into 4-sector min clearance (meters) in robot frame."""
+    n = len(ranges)
+    if n == 0:
+        return {"front": 0.0, "left": 0.0, "back": 0.0, "right": 0.0}
+    sectors = {"front": [], "left": [], "back": [], "right": []}
+    for i, r in enumerate(ranges):
+        if not math.isfinite(r) or r <= 0.0:
+            val = 5.0
+        else:
+            val = min(float(r), 5.0)
+        deg = -180.0 + 360.0 * i / n
+        if -30.0 <= deg <= 30.0:
+            sectors["front"].append(val)
+        elif 60.0 <= deg <= 120.0:
+            sectors["left"].append(val)
+        elif -120.0 <= deg <= -60.0:
+            sectors["right"].append(val)
+        elif deg >= 150.0 or deg <= -150.0:
+            sectors["back"].append(val)
+    return {k: round(min(v), 2) if v else 5.0 for k, v in sectors.items()}
+
+
 def render_hits(model, data, renderer, camera):
     renderer.disable_depth_rendering()
     renderer.update_scene(data, camera=camera)
@@ -115,7 +138,27 @@ def survey_hits(model, data, renderer, camera):
         eye[:], axes[:] = old
 
 
-def _vision_worker(conn, layout) -> None:
+def _save_camera_jpg(bgr, dst_path: str) -> None:
+    ok, buf = cv2.imencode(".jpg", bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+    if not ok:
+        return
+    dst = Path(dst_path)
+    tmp = dst.with_suffix(f".{os.getpid()}.tmp")
+    try:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_bytes(buf.tobytes())
+        for delay in (.005, .01, .02, .04):
+            try:
+                os.replace(tmp, dst)
+                return
+            except PermissionError:
+                time.sleep(delay)
+        os.replace(tmp, dst)
+    except OSError:
+        tmp.unlink(missing_ok=True)
+
+
+def _vision_worker(conn, layout, camera_path=None) -> None:
     model = load_patrol_model()
     data = mujoco.MjData(model)
     apply_layout(model, data, layout)
@@ -129,6 +172,7 @@ def _vision_worker(conn, layout) -> None:
         cv2.resizeWindow("LeKiwi Patrol OpenCV Vision", 520, 390)
 
     next_survey = 0.0
+    next_cam_save = 0.0
     while True:
         cmd, payload = conn.recv()
         if cmd == "close":
@@ -139,6 +183,9 @@ def _vision_worker(conn, layout) -> None:
 
         cam_name = "front"
         hits, bgr = render_hits(model, data, renderer, front_cam)
+        if camera_path and time.monotonic() >= next_cam_save:
+            _save_camera_jpg(bgr, camera_path)
+            next_cam_save = time.monotonic() + 0.4
         visible = list(hits)
         if not any(k == "cube" for k, _, _ in hits):
             wrist, image = render_hits(model, data, renderer, wrist_cam)
@@ -151,10 +198,11 @@ def _vision_worker(conn, layout) -> None:
             extra, _ = survey_hits(model, data, renderer, front_cam)
             hits.extend((k, p, None) for k, p, _ in extra)
             next_survey = time.monotonic() + .2
-        for kind, pos, (x,y,w,h) in visible:
-            cv2.rectangle(bgr, (x,y), (x+w,y+h), (0,255,0), 1)
-            cv2.putText(bgr, f"{kind} {pos[0]:.2f},{pos[1]:.2f}", (x,max(12,y-3)),
-                        cv2.FONT_HERSHEY_SIMPLEX, .38, (0,255,0), 1)
+        for kind, pos, (x, y, w, h) in visible:
+            color = (0, 255, 0) if kind in ("cube", "zone") else (255, 180, 0)
+            cv2.rectangle(bgr, (x, y), (x + w, y + h), color, 1)
+            cv2.putText(bgr, f"{kind} {pos[0]:.2f},{pos[1]:.2f}", (x, max(12, y - 3)),
+                        cv2.FONT_HERSHEY_SIMPLEX, .38, color, 1)
         cv2.putText(
             bgr,
             f"STATE: {state_label}",
@@ -279,18 +327,40 @@ def main() -> None:
     tasks.add_argument("--explore", action="store_true", help="Frontier exploration only; Space pauses, P resumes")
     parser.add_argument("--legacy-drive", action="store_true", help="Original wheel mapping and 2 ms physics")
     tasks.add_argument("--agent", action="store_true", help="Local Ollama mission (SIL)")
+    tasks.add_argument("--react", action="store_true", help="MCP ReAct, SIL only")
+    tasks.add_argument("--chat", action="store_true", help="Conversational multi-turn MCP Agent, SIL only")
     parser.add_argument("--instruction", help="Chinese collection task for --agent")
+    parser.add_argument("--chat-script", help="JSON/text script file of user turns for --chat")
+    parser.add_argument("--mcp-state", action="store_true", help="Publish local read-only SIL telemetry")
     args = parser.parse_args()
+    if args.react:
+        args.agent = args.mcp_state = True
+    if args.chat:
+        args.mcp_state = True
+    if args.mcp_state and (args.stm32 or not (args.agent or args.chat or args.collect or args.survey_collect)):
+        parser.error("--mcp-state requires a SIL collection mission")
     if args.instruction is not None and not args.agent:
         parser.error("--instruction requires --agent")
+    if args.chat_script is not None and not args.chat:
+        parser.error("--chat-script requires --chat")
     mission=Mission(args.survey_collect) if args.collect or args.survey_collect else None
+    if args.chat:
+        if args.fixed_scene or args.stm32:
+            parser.error("--chat requires random SIL simulation")
+        from .action_mission import ActionMission
+        mission = ActionMission("对话模式", dict(count=3, order="any", survey=False),
+                                conversational=True, script=args.chat_script)
     if args.agent:
         if args.fixed_scene or args.stm32:
             parser.error("--agent requires random SIL simulation")
         from .agent import AgentMission, plan
         text = args.instruction if args.instruction is not None else input("请输入回收任务 > ")
         try:
-            mission = AgentMission(text,plan(text))
+            if args.react:
+                from .action_mission import ActionMission
+                mission = ActionMission(text, plan(text))
+            else:
+                mission = AgentMission(text,plan(text))
         except (OSError, ValueError, KeyError) as exc:
             parser.error(f"Agent 启动失败，请检查任务或 Ollama 服务: {exc}")
     auto=args.explore or mission is not None
@@ -357,9 +427,14 @@ def main() -> None:
     mujoco.mj_forward(model, data)
 
     # 启动独立 OpenCV 视觉子进程
+    camera_path = None
+    if args.mcp_state:
+        from .robot_snapshot import DEFAULT as _SNAP_DEFAULT
+        cam_dir = mission.dir if (args.react or args.chat) else _SNAP_DEFAULT.parent
+        camera_path = str(cam_dir / "camera_front.jpg")
     ctx = mp.get_context("spawn")
     parent_conn, child_conn = ctx.Pipe()
-    vision_proc = ctx.Process(target=_vision_worker, args=(child_conn, layout), daemon=True)
+    vision_proc = ctx.Process(target=_vision_worker, args=(child_conn, layout, camera_path), daemon=True)
     vision_proc.start()
     child_conn.close()
 
@@ -477,6 +552,14 @@ def main() -> None:
         return next(iter(contacts[0]&contacts[1]),None)
 
 
+    telemetry = None
+    if args.mcp_state:
+        from .robot_snapshot import Publisher
+        if args.react or args.chat:
+            mission.start()
+            telemetry = Publisher(mission.dir / "state.json")
+        else:
+            telemetry = Publisher()
     try:
         with mujoco.viewer.launch_passive(model, data, key_callback=key_callback) as viewer:
             viewer.cam.lookat[:] = [1.2, 0.0, 0.1]
@@ -490,6 +573,10 @@ def main() -> None:
                 if probe:
                     phase0, retry0 = mission.phase, mission.attempt
                 now = time.time()
+                if telemetry:
+                    telemetry.publish(mission, memory, data.xpos[base_bid], paused,
+                                      yaw=_quat_to_yaw(data.xquat[base_bid]),
+                                      clearance=lidar_clearance(ranges))
                 if paused and mission:
                     ros_client.poll_cmd()
                     ros_client.send_sensor(data.xpos[base_bid],data.xquat[base_bid],np.zeros(3),
@@ -540,6 +627,8 @@ def main() -> None:
                 # ---- 2. 4 状态 Pick & Place 状态机 ----
                 nav_cmd, nav_active = ros_client.poll_cmd()
                 if mission:
+                    if args.react or args.chat:
+                        mission.tick(memory, base_pos, data.time)
                     mission.reply(ros_client.arrival,data.time)
                     ros_client.arrival=None
                     if mission.phase=='WAIT' and data.time>=mission.return_retry:
@@ -563,7 +652,7 @@ def main() -> None:
                                 mission.attempt+=1
                                 mission.set('RETURN',drop_xy)
                             nav_active=False
-                    elif mission.phase not in ('SEARCH','PICK','RETURN'):
+                    elif mission.phase not in ('SEARCH','PICK','RETURN','SCAN','GOTO'):
                         nav_active=False
                 command_state = state
                 if paused:
@@ -576,7 +665,8 @@ def main() -> None:
                     # 靠近非回收区的黄方块 (<0.62m) 且不在刚放下冷却期 -> 自动接管进入 PPO 抓取!
                     if (det_pos is not None) and (now > drop_cooldown_until):
                         dist_to_cube = float(np.hypot(det_pos[0] - base_pos[0], det_pos[1] - base_pos[1]))
-                        dist_to_drop = np.linalg.norm(det_pos[:2]-drop_xy) if drop_xy is not None else 0.
+                        dist_to_drop = np.linalg.norm(det_pos[:2]-drop_xy) if drop_xy is not None else (
+                            math.inf if (mission and getattr(mission, "conversational", False)) else 0.)
                         allow = not auto or (mission and mission.phase=='ALIGN' and mission.stationary>=8)
                         if allow and dist_to_cube < 0.62 and dist_to_drop > 0.40:
                             if mission:
@@ -769,6 +859,11 @@ def main() -> None:
                     time.sleep(control_dt - dt)
     finally:
         controller.close()
+        if telemetry:
+            telemetry.publish(mission, memory, data.xpos[base_bid], paused, final=True)
+            telemetry.close()
+            if args.react or args.chat:
+                mission.stop()
         try:
             parent_conn.send(("close", None))
             parent_conn.close()

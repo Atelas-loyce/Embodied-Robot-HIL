@@ -80,3 +80,4 @@ class PatrolDrive:
         peak = np.max(np.abs(self.geometry.body_vel_to_wheels(*ref)))
         ref *= ctrl.max_w / max(ctrl.max_w, peak)
         return ctrl.compute(*ref, measured, DT)
+

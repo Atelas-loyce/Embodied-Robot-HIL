@@ -1,8 +1,8 @@
 """你的专属 LeKiwi 动态掉落抓取 (3 阶段门控版) 训练入口.
 
 运行方式 (在项目根目录执行):
-    纯训练 (最快): python -u -m my_lekiwi_rl.train
-    边训练边看 3D: python -u -m my_lekiwi_rl.train --render
+    纯训练 (最快): .\luwu_mjlab\.venv\Scripts\python.exe -u -m my_lekiwi_rl.train
+    边训练边看 3D: .\luwu_mjlab\.venv\Scripts\python.exe -u -m my_lekiwi_rl.train --render
 """
 
 from __future__ import annotations

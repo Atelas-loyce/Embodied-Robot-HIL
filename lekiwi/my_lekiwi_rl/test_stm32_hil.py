@@ -1,7 +1,7 @@
 """野火 STM32F103RCT6 (COM5 @ 115200) 三轮全向 PID 硬件在环独立台架测试脚本.
 
 烧录完 lekiwi_hil.c 后，先运行本脚本 3 秒测通串口握手、PID 响应和往返延迟:
-    python -m my_lekiwi_rl.test_stm32_hil --port COM5
+    .\luwu_mjlab\.venv\Scripts\python.exe -m my_lekiwi_rl.test_stm32_hil --port COM5
 """
 
 from __future__ import annotations

@@ -1,0 +1,108 @@
+[Random scene] seed=42. Do not run legacy ros2_auto_patrol.
+[SIL 模式] 使用本地软件三轮 PID 控制器 (如需硬件在环，请加参数 --stm32 COM5)
+============================================================================
+阶段 2: 3 房间巡检 + SLAM/Nav2 + OpenCV 视觉 + 你的 PPO Pick & Place 闭环!
+  1. 用 RViz2 [Nav2 Goal] 或 方向键 开进任意房间找黄方块
+  2. 靠近黄方块 (<0.60m) 自动切入【GRASP】用你训好的 PPO 夹起举高
+  3. 举起后自动切入【CARRY】锁死机械臂，用 Nav2 或方向键开回绿色回收区自动【DROP】放下!
+============================================================================
+[Drive] legacy=False physics=0.5ms control=20ms
+[Mission] COLLECT Space pauses / P resumes
+[Chat] session 8062df00a46c4cb1978b093174f9ba5f
+[Chat] {"event": "ready", "session": "8062df00a46c4cb1978b093174f9ba5f", "phase": "IDLE"}
+[Chat] {"event": "user", "text": "你可以用你的摄像头看一下 你眼前有什么东西么", "interrupt": false}
+[Chat] {"event": "goal", "goal_type": "see_camera", "target_count": 0, "thought": "用户想通过摄像头查看眼前的东西。"}
+[Memory] 2 tracks, zone: True
+[ROS2 TCP] 已连上 WSL2 桥接服务端 (127.0.0.1:16095)！
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,0.000) RTF=0.00
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,0.000) RTF=1.12
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Chat] {"event": "vision", "camera_path": "C:\\Users\\Loyce Karina\\Desktop\\layout试一下\\LeKiwi-V04\\.robot\\8062df00a46c4cb1978b093174f9ba5f\\camera_front.jpg", "reply": "我看到面前有两个棕色的柱子，一个黄色的方块和一个绿色的区域。"}
+机器人 > 我看到面前有两个棕色的柱子，一个黄色的方块和一个绿色的区域。
+[Chat] {"event": "user", "text": "你可以帮我找一个物块 然后把物块放进绿色的区域么", "interrupt": false}
+[Chat] {"event": "goal", "goal_type": "recycle_to_zone", "target_count": 1, "thought": "用户想找到一个物块并将其放入绿色区域。"}
+[Chat] {"event": "decision", "step": 1, "intent": "call_tool", "tool": "recycle_object", "params": {"object_id": 1}, "focus_object_id": 1, "reply": "好的，我将把黄色方块 id=1 放入绿色区域。"}
+[Chat] {"event": "call", "tool": "recycle_object", "arguments": {"object_id": 1, "seq": 0}}
+[Mission] PICK target=[0.43063775998076254, -0.14616195347751] verified=0/3
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,-0.000) RTF=0.97
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Mission] ALIGN target=[0.43063775998076254, -0.14616195347751] verified=0/3
+[Memory] 3 tracks, zone: True
+[Mission] GRASP target=None verified=0/3
+[自动触发] OpenCV 在 0.44m 处发现黄方块 -> 切入 PPO 抓举模式！
+[Drive] ppo cmd=(0.134,-0.219,-0.104) actual=(0.201,-0.075,0.373) RTF=0.97
+[状态心跳] GRASP    | pos=(+0.11,-0.04) | pinched=0 | nav_active=0
+[Drive] ppo cmd=(-0.280,-0.078,-0.251) actual=(-0.117,-0.113,-0.164) RTF=0.98
+[状态心跳] GRASP    | pos=(-0.02,-0.23) | pinched=1 | nav_active=0
+[Mission] CLEAR target=[0.8193854578891998, 0.13719934138576678] verified=0/3
+[抓取成功!] 方块已稳稳举高 -> 锁死机械臂进入【CARRY】模式，自动运回绿色回收区！
+[Mission] RETURN target=[0.8193854578891998, 0.13719934138576678] verified=0/3
+[Drive] nav cmd=(0.248,0.000,-0.013) actual=(0.243,0.000,-0.035) RTF=0.94
+[状态心跳] CARRY    | pos=(+0.25,-0.13) | pinched=1 | nav_active=1
+[Mission] PLACE target=[0.8193854578891998, 0.13719934138576678] verified=0/3
+[Mission] DROP target=None verified=0/3
+[到达绿色回收区!] 自动进入【DROP】模式，松爪放下黄方块！
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(-0.000,-0.000,-0.007) RTF=0.85
+[状态心跳] DROP     | pos=(+0.45,+0.01) | pinched=0 | nav_active=0
+[Skill] {"command": {"session": "8062df00a46c4cb1978b093174f9ba5f", "seq": 0, "tool": "recycle_object", "sent": 1797995178.8378823, "id": "055fefe866624fcc873c9ab3eb7a46d3", "object_id": 1}, "status": "failed", "stage": "DROP", "verified": 0}
+[Mission] IDLE target=None verified=0/3
+[Memory] 4 tracks, zone: True
+[Chat] {"event": "result", "tool": "recycle_object", "params": {"object_id": 1}, "outcome": "failed", "phase": "IDLE", "verified": 0}
+[Chat] {"event": "decision", "step": 2, "intent": "call_tool", "tool": "explore_frontier", "params": {}, "focus_object_id": 2, "reply": "我将探索未知区域以找到一个物块并将其放入绿色区域。"}
+[Chat] {"event": "call", "tool": "explore_frontier", "arguments": {"seq": 8}}
+[Mission] SEARCH target=None verified=0/3
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(-0.000,0.000,0.000) RTF=0.96
+[状态心跳] NAVIGATE | pos=(+0.45,+0.01) | pinched=0 | nav_active=0
+[Drive] nav cmd=(0.000,0.000,1.000) actual=(0.000,-0.000,0.997) RTF=0.97
+[状态心跳] NAVIGATE | pos=(+0.45,+0.01) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.000,0.000,1.000) actual=(0.000,-0.000,0.997) RTF=0.97
+[状态心跳] NAVIGATE | pos=(+0.45,+0.01) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.082,0.000,-0.091) actual=(-0.040,-0.000,-0.086) RTF=0.95
+[状态心跳] NAVIGATE | pos=(+0.45,+0.01) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.053,0.000,-0.281) actual=(-0.051,-0.000,-0.272) RTF=0.97
+[状态心跳] NAVIGATE | pos=(+0.13,-0.24) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.127,0.000,-0.012) actual=(0.121,-0.000,0.004) RTF=0.97
+[状态心跳] NAVIGATE | pos=(+0.30,-0.25) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.001,0.000,0.063) actual=(0.001,-0.000,0.071) RTF=0.90
+[状态心跳] NAVIGATE | pos=(+0.48,-0.28) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.018,0.000,-0.012) actual=(-0.015,0.000,-0.013) RTF=0.89
+[状态心跳] NAVIGATE | pos=(+0.44,-0.28) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.005,0.000,0.006) actual=(-0.000,-0.000,0.001) RTF=0.89
+[状态心跳] NAVIGATE | pos=(+0.43,-0.28) | pinched=0 | nav_active=1
+[Skill] {"command": {"session": "8062df00a46c4cb1978b093174f9ba5f", "seq": 8, "tool": "explore_frontier", "sent": 1797995193.7530158, "id": "b8998cce067e47c59cf97faf063625c8"}, "status": "time_budget", "stage": "SEARCH", "verified": 0}
+[Mission] IDLE target=None verified=0/3
+[Chat] {"event": "result", "tool": "explore_frontier", "params": {}, "outcome": "time_budget", "phase": "IDLE", "verified": 0}
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(-0.000,0.000,-0.000) RTF=0.88
+[状态心跳] NAVIGATE | pos=(+0.43,-0.28) | pinched=0 | nav_active=0
+[Chat] {"event": "decision", "step": 3, "intent": "call_tool", "tool": "recycle_object", "params": {"object_id": 3}, "focus_object_id": 3, "reply": "好的，我将把黄色方块 id=3 放入绿色区域。"}
+[Chat] {"event": "call", "tool": "recycle_object", "arguments": {"object_id": 3, "seq": 10}}
+[Mission] PICK target=[0.6421509267678499, -0.523924751110745] verified=0/3
+[Drive] nav cmd=(-0.036,0.000,-0.303) actual=(-0.033,-0.000,-0.279) RTF=0.88
+[状态心跳] NAVIGATE | pos=(+0.39,-0.28) | pinched=0 | nav_active=1
+[Mission] ALIGN target=[0.6421509267678499, -0.523924751110745] verified=0/3
+[Mission] GRASP target=None verified=0/3
+[自动触发] OpenCV 在 0.39m 处发现黄方块 -> 切入 PPO 抓举模式！
+[Drive] ppo cmd=(-0.189,-0.044,-0.659) actual=(-0.157,-0.076,-0.683) RTF=0.96
+[状态心跳] GRASP    | pos=(+0.37,-0.33) | pinched=0 | nav_active=0
+[Mission] CLEAR target=[0.928949292641637, -0.035708001143629875] verified=0/3
+[抓取成功!] 方块已稳稳举高 -> 锁死机械臂进入【CARRY】模式，自动运回绿色回收区！
+[Mission] RETURN target=[0.928949292641637, -0.035708001143629875] verified=0/3
+[Drive] nav cmd=(0.077,0.000,0.264) actual=(0.071,-0.000,0.254) RTF=0.92
+[状态心跳] CARRY    | pos=(+0.29,-0.39) | pinched=1 | nav_active=1
+[Drive] nav cmd=(0.114,0.000,0.072) actual=(0.112,-0.000,0.129) RTF=0.93
+[状态心跳] CARRY    | pos=(+0.55,-0.34) | pinched=1 | nav_active=1
+[Drive] nav cmd=(-0.010,0.000,-0.102) actual=(-0.005,0.000,-0.106) RTF=0.89
+[状态心跳] CARRY    | pos=(+0.67,-0.28) | pinched=1 | nav_active=1
+[Mission] PLACE target=[0.928949292641637, -0.035708001143629875] verified=0/3
+[Mission] DROP target=None verified=0/3
+[到达绿色回收区!] 自动进入【DROP】模式，松爪放下黄方块！
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,0.000) RTF=0.89
+[状态心跳] DROP     | pos=(+0.71,-0.19) | pinched=0 | nav_active=0
+[Skill] {"command": {"session": "8062df00a46c4cb1978b093174f9ba5f", "seq": 10, "tool": "recycle_object", "sent": 1797995221.894512, "id": "7797b3a7c3c740378bc20106b31dd285", "object_id": 3}, "status": "delivered", "stage": "DROP", "verified": 1}
+[Mission] IDLE target=None verified=1/3
+[Memory] 5 tracks, zone: True
+[Chat] {"event": "result", "tool": "recycle_object", "params": {"object_id": 3}, "outcome": "delivered", "phase": "IDLE", "verified": 1}
+[Chat] {"event": "report", "source": "facts", "reply": "已完成：本轮共把1个黄色方块放入绿色区域并核验（累计1件）。"}
+机器人 > 已完成：本轮共把1个黄色方块放入绿色区域并核验（累计1件）。
+[Chat] {"event": "session_end", "verified": 1}

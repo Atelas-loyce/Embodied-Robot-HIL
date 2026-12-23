@@ -2,7 +2,7 @@
  * @file lekiwi_hil.c
  * @brief 野火 STM32F103RCT6 + FreeRTOS 三轮全向底盘 PID 硬件在环 (HIL) 实现
  *
- * 接入你现有 STM32CubeIDE 工程 (firmware/) 仅需 3 步:
+ * 接入你现有 STM32CubeIDE 工程 (D:\Projects\Robot_HIL_Project\firmware) 仅需 3 步:
  *   1. 把 lekiwi_hil.h / lekiwi_hil.c 拷进 Core/Inc 和 Core/Src；
  *   2. 在 CommunicationTask 启动时调用 LeKiwiHIL_Init(&g_hil, &huart1)；
  *   3. 收到一行 '\n' 结尾串口数据时调用 LeKiwiHIL_HandleLine(&g_hil, rx_line, 0.02f)；

@@ -30,11 +30,26 @@ def main():
         sim.sample=lambda m,seed:[(.92,.0),(.43,-.14),(.65,-.51),(.49,.21)]
     sim.mujoco.viewer.launch_passive=lambda *a,**kw:contextlib.nullcontext(Headless(*a,**kw))
     orig=sim.Mission.set
+    active_mission = []
     def record(mission,*a,**kw):
         global finished
+        if not active_mission:
+            active_mission.append(mission)
         orig(mission,*a,**kw)
         finished=mission.phase=='DONE'
     sim.Mission.set=record
+    orig_running = Headless.is_running
+    def is_running(self):
+        global finished
+        if active_mission:
+            m = active_mission[0]
+            if getattr(m, "conversational", False) and getattr(m, "child", None) is not None:
+                rc = m.child.poll()
+                if rc is not None:
+                    finished = (rc == 0)
+                    return False
+        return orig_running(self)
+    Headless.is_running = is_running
     sim.main()
     if not finished:
         raise SystemExit("Timeout before mission completion")
@@ -42,3 +57,4 @@ def main():
 
 if __name__=='__main__':
     main()
+

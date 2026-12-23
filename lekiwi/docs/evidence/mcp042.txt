@@ -1,0 +1,13 @@
+SEARCH 0
+PICK 0
+get_robot_state {'session': '0759775e72694751b71b1fc1d06fdba5', 'timestamp': 1797947622.8164172, 'age_s': 0.025, 'frame_id': 'odom', 'position_m': [9.60941640801687e-06, -8.384910151300643e-08], 'paused': False, 'phase': 'PICK'}
+get_task_progress {'session': '0759775e72694751b71b1fc1d06fdba5', 'timestamp': 1797947622.8164172, 'age_s': 0.029, 'frame_id': 'odom', 'phase': 'PICK', 'verified': 0, 'limit': 1, 'target_id': 1, 'attempt': 0}
+list_discoveries {'session': '0759775e72694751b71b1fc1d06fdba5', 'timestamp': 1797947622.8164172, 'age_s': 0.032, 'frame_id': 'odom', 'objects': [{'id': 1, 'first_seen': 1797947615.828126, 'status': 'available'}, {'id': 2, 'first_seen': 1797947615.828126, 'status': 'available'}]}
+get_object_info {'session': '0759775e72694751b71b1fc1d06fdba5', 'timestamp': 1797947622.8164172, 'age_s': 0.035, 'frame_id': 'odom', 'object': {'id': 1, 'first_seen': 1797947615.828126, 'xyz': [0.4303834043893864, -0.14627498736799882, -0.086030989161442], 'seen': 37, 'last_seen': 1797947622.7758963, 'status': 'available'}}
+get_drop_zone {'session': '0759775e72694751b71b1fc1d06fdba5', 'timestamp': 1797947622.8164172, 'age_s': 0.038, 'frame_id': 'odom', 'known': True, 'xyz': [0.8162943787989863, 0.10552459571826171, -0.09689351886284849]}
+ALIGN 0
+GRASP 0
+RETURN 0
+PLACE 0
+DROP 0
+PASS closed session rejected; final SIL verified 1

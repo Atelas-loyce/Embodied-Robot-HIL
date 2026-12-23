@@ -2,7 +2,7 @@
  * @file freertos_integration_example.c
  * @brief 把 LeKiwi 三轮 PID HIL 挂进你现有 STM32CubeIDE FreeRTOS 工程的参考片段
  *
- * 使用方法 (在 firmware/ 的 freertos.c 或 main.c 中):
+ * 使用方法 (在 D:\Projects\Robot_HIL_Project\firmware 的 freertos.c 或 main.c 中):
  *   1. #include "lekiwi_hil.h"
  *   2. 声明全局句柄: static LeKiwiHIL_t g_hil;
  *   3. 分别把下面 CommunicationTask 和 MotorTask 里的代码放进你对应的任务函数里即可。

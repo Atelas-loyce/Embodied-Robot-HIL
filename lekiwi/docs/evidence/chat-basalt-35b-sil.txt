@@ -1,0 +1,160 @@
+[Random scene] seed=42. Do not run legacy ros2_auto_patrol.
+[SIL 模式] 使用本地软件三轮 PID 控制器 (如需硬件在环，请加参数 --stm32 COM5)
+============================================================================
+阶段 2: 3 房间巡检 + SLAM/Nav2 + OpenCV 视觉 + 你的 PPO Pick & Place 闭环!
+  1. 用 RViz2 [Nav2 Goal] 或 方向键 开进任意房间找黄方块
+  2. 靠近黄方块 (<0.60m) 自动切入【GRASP】用你训好的 PPO 夹起举高
+  3. 举起后自动切入【CARRY】锁死机械臂，用 Nav2 或方向键开回绿色回收区自动【DROP】放下!
+============================================================================
+[Drive] legacy=False physics=0.5ms control=20ms
+[Mission] COLLECT Space pauses / P resumes
+[Chat] session 4f3af5707864461d900065dca969a225
+[Chat] {"event": "ready", "session": "4f3af5707864461d900065dca969a225", "phase": "IDLE", "backend": "basalt", "model": "Qwen4-35B-A3B"}
+[Chat] {"event": "user", "text": "你眼前有什么东西？", "interrupt": false}
+[Memory] 2 tracks, zone: True
+[ROS2 TCP] 已连上 WSL2 桥接服务端 (127.0.0.1:16093)！
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,0.000) RTF=0.00
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,0.000) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,-0.000) RTF=0.98
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,-0.000) RTF=0.97
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,0.000,-0.000) RTF=0.96
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,0.000,-0.000) RTF=0.97
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,-0.000) RTF=0.86
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Chat] {"event": "react", "step": 1, "thought": "", "tools": [], "reply": "从画面看：正前方约半米处有两个黄色方块（左、右各一个，中间有一条绿色带状区域），两侧是灰色墙体，左右还各有一根棕色圆柱，远处是开阔场地。语义记忆里也记录了1号方块(0.43,-0.15)和2号方块(0.49,0.22)。需要我把其中一个抓起来吗？"}
+机器人 > 从画面看：正前方约半米处有两个黄色方块（左、右各一个，中间有一条绿色带状区域），两侧是灰色墙体，左右还各有一根棕色圆柱，远处是开阔场地。语义记忆里也记录了1号方块(0.43,-0.15)和2号方块(0.49,0.22)。需要我把其中一个抓起来吗？
+[Chat] {"event": "user", "text": "你可以往左走两步么？", "interrupt": false}
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,-0.000) RTF=0.96
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,0.000,-0.000) RTF=0.96
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,0.000,-0.000) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Chat] {"event": "react", "step": 1, "thought": "Left clearance 0.86m, 0.5m fine.", "tools": ["move_relative"], "reply": ""}
+[Chat] {"event": "call", "tool": "navigate_to", "arguments": {"x": 0.0, "y": 0.5, "seq": 0}}
+[Mission] GOTO target=[0.0, 0.5] verified=0/3
+[Skill] {"command": {"session": "4f3af5707864461d900065dca969a225", "seq": 0, "tool": "navigate_to", "sent": 1797999523.452288, "id": "0fb14ff4d4604fc8b37bbd7820815e30", "x": 0.0, "y": 0.5}, "status": "navigation_failed", "stage": "GOTO", "verified": 0}
+[Mission] IDLE target=None verified=0/3
+[Chat] {"event": "result", "tool": "navigate_to", "params": {"x": 0.0, "y": 0.5}, "outcome": "navigation_failed", "phase": "IDLE", "verified": 0}
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,0.000,-0.000) RTF=0.89
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,0.000,-0.000) RTF=0.98
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,0.000,-0.000) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,0.000,-0.000) RTF=0.95
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,-0.000,-0.000) RTF=0.79
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=0
+[Chat] {"event": "react", "step": 2, "thought": "Left navigation failed, still at (0,0). Probably blocked by a pillar. Try a smaller distance, or report it. Try 0.3m?", "tools": ["move_relative"], "reply": ""}
+[Chat] {"event": "call", "tool": "navigate_to", "arguments": {"x": 0.0, "y": 0.3, "seq": 2}}
+[Mission] GOTO target=[0.0, 0.3] verified=0/3
+[Drive] nav cmd=(-0.002,0.000,0.001) actual=(-0.000,0.000,-0.000) RTF=0.92
+[状态心跳] NAVIGATE | pos=(+0.00,+0.00) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.001,0.000,0.001) actual=(-0.000,-0.000,0.000) RTF=0.96
+[状态心跳] NAVIGATE | pos=(+0.00,+0.00) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.004,0.000,-0.002) actual=(0.000,0.000,-0.000) RTF=0.97
+[状态心跳] NAVIGATE | pos=(-0.00,-0.00) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.001,0.000,-0.001) actual=(0.000,-0.000,0.000) RTF=0.98
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.002,0.000,-0.000) actual=(-0.000,0.000,0.000) RTF=0.97
+[状态心跳] NAVIGATE | pos=(-0.00,-0.00) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.003,0.000,-0.001) actual=(0.000,0.000,-0.000) RTF=0.98
+[状态心跳] NAVIGATE | pos=(-0.00,-0.00) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.003,0.000,0.003) actual=(0.000,0.000,-0.000) RTF=0.97
+[状态心跳] NAVIGATE | pos=(-0.00,-0.00) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.002,0.000,-0.002) actual=(-0.000,-0.000,-0.000) RTF=0.96
+[状态心跳] NAVIGATE | pos=(-0.00,-0.00) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.001,0.000,-0.002) actual=(0.000,-0.000,-0.000) RTF=0.96
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.006,0.000,0.005) actual=(0.001,0.000,0.000) RTF=0.96
+[状态心跳] NAVIGATE | pos=(+0.00,-0.00) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.002,0.000,-0.001) actual=(-0.000,0.000,-0.000) RTF=0.96
+[状态心跳] NAVIGATE | pos=(+0.00,+0.00) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.001,0.000,-0.000) actual=(0.000,0.000,0.000) RTF=0.97
+[状态心跳] NAVIGATE | pos=(+0.00,+0.00) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.003,0.000,0.003) actual=(0.000,-0.000,0.000) RTF=0.96
+[状态心跳] NAVIGATE | pos=(+0.00,+0.00) | pinched=0 | nav_active=1
+[Drive] nav cmd=(-0.002,0.000,0.001) actual=(-0.000,-0.000,0.000) RTF=0.97
+[状态心跳] NAVIGATE | pos=(+0.00,+0.00) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.089,0.000,0.714) actual=(0.041,-0.002,0.771) RTF=0.97
+[状态心跳] NAVIGATE | pos=(+0.00,+0.00) | pinched=0 | nav_active=1
+[Drive] nav cmd=(0.028,0.000,-0.494) actual=(0.024,0.000,-0.457) RTF=0.97
+[状态心跳] NAVIGATE | pos=(-0.11,+0.14) | pinched=0 | nav_active=1
+[Skill] {"command": {"session": "4f3af5707864461d900065dca969a225", "seq": 2, "tool": "navigate_to", "sent": 1797999537.270108, "id": "c1ee9cc872064c62a8c4bf854de9136a", "x": 0.0, "y": 0.3}, "status": "completed", "stage": "GOTO", "verified": 0}
+[Mission] IDLE target=None verified=0/3
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.003,0.002,-0.014) RTF=0.97
+[状态心跳] NAVIGATE | pos=(+0.00,+0.29) | pinched=0 | nav_active=0
+[Chat] {"event": "result", "tool": "navigate_to", "params": {"x": 0.0, "y": 0.3}, "outcome": "completed", "phase": "IDLE", "verified": 0}
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(-0.000,0.000,0.000) RTF=0.97
+[状态心跳] NAVIGATE | pos=(+0.00,+0.29) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,0.000,0.000) RTF=0.96
+[状态心跳] NAVIGATE | pos=(+0.00,+0.29) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,0.000,-0.000) RTF=0.97
+[状态心跳] NAVIGATE | pos=(+0.00,+0.29) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,0.000,-0.000) RTF=0.85
+[状态心跳] NAVIGATE | pos=(+0.00,+0.29) | pinched=0 | nav_active=0
+[Chat] {"event": "react", "step": 3, "thought": "", "tools": [], "reply": "左侧整两步被挡住了，我先试了0.5m失败，改成0.3m成功，现在位置是(0.00, 0.29)，朝向约12°。要不要我再继续往左？"}
+机器人 > 左侧整两步被挡住了，我先试了0.5m失败，改成0.3m成功，现在位置是(0.00, 0.29)，朝向约12°。要不要我再继续往左？
+[Chat] {"event": "user", "text": "你可以帮我找一个物块 然后把物块放进绿色的区域么", "interrupt": false}
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,0.000,-0.000) RTF=0.91
+[状态心跳] NAVIGATE | pos=(+0.00,+0.29) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,0.000,-0.000) RTF=0.94
+[状态心跳] NAVIGATE | pos=(+0.00,+0.29) | pinched=0 | nav_active=0
+[Chat] {"event": "react", "step": 1, "thought": "Both known. Recycle object 2 (closer).", "tools": ["recycle_object"], "reply": ""}
+[Chat] {"event": "call", "tool": "recycle_object", "arguments": {"object_id": 2, "seq": 4}}
+[Mission] PICK target=[0.4917055107308252, 0.20544815385709808] verified=0/3
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,0.000,-0.000) RTF=0.80
+[状态心跳] NAVIGATE | pos=(+0.00,+0.29) | pinched=0 | nav_active=0
+[Mission] ALIGN target=[0.4917055107308252, 0.20544815385709808] verified=0/3
+[Mission] GRASP target=None verified=0/3
+[自动触发] OpenCV 在 0.39m 处发现黄方块 -> 切入 PPO 抓举模式！
+[Drive] ppo cmd=(0.280,-0.012,0.292) actual=(0.236,0.005,0.257) RTF=0.94
+[状态心跳] GRASP    | pos=(+0.13,+0.31) | pinched=0 | nav_active=0
+[Mission] CLEAR target=[0.8873656597584741, 0.01766277850380771] verified=0/3
+[抓取成功!] 方块已稳稳举高 -> 锁死机械臂进入【CARRY】模式，自动运回绿色回收区！
+[Mission] RETURN target=[0.8873656597584741, 0.01766277850380771] verified=0/3
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(0.000,0.000,-0.000) RTF=0.92
+[状态心跳] CARRY    | pos=(+0.04,+0.12) | pinched=1 | nav_active=0
+[Mission] PLACE target=[0.8873656597584741, 0.01766277850380771] verified=0/3
+[Drive] nav cmd=(0.090,-0.039,0.000) actual=(0.087,-0.027,-0.034) RTF=0.98
+[状态心跳] CARRY    | pos=(+0.44,+0.13) | pinched=1 | nav_active=1
+[Mission] DROP target=None verified=0/3
+[到达绿色回收区!] 自动进入【DROP】模式，松爪放下黄方块！
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(-0.000,-0.000,-0.006) RTF=0.72
+[状态心跳] DROP     | pos=(+0.56,+0.09) | pinched=0 | nav_active=0
+[Skill] {"command": {"session": "4f3af5707864461d900065dca969a225", "seq": 4, "tool": "recycle_object", "sent": 1797999608.241817, "id": "2ef09eee434f44baa77ae0b22fb301c7", "object_id": 2}, "status": "delivered", "stage": "DROP", "verified": 1}
+[Mission] IDLE target=None verified=1/3
+[Memory] 3 tracks, zone: True
+[Chat] {"event": "result", "tool": "recycle_object", "params": {"object_id": 2}, "outcome": "delivered", "phase": "IDLE", "verified": 1}
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(-0.000,0.000,0.000) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+0.56,+0.09) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(-0.000,0.000,-0.000) RTF=0.93
+[状态心跳] NAVIGATE | pos=(+0.56,+0.09) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(-0.000,-0.000,-0.000) RTF=0.95
+[状态心跳] NAVIGATE | pos=(+0.56,+0.09) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(-0.000,-0.000,-0.000) RTF=0.88
+[状态心跳] NAVIGATE | pos=(+0.56,+0.09) | pinched=0 | nav_active=0
+[Chat] {"event": "react", "step": 2, "thought": "", "tools": [], "reply": "已完成：我抓取了2号黄色方块并放进绿色回收区，核验计数现在是1件。还需要继续放别的方块吗？"}
+机器人 > 已完成：我抓取了2号黄色方块并放进绿色回收区，核验计数现在是1件。还需要继续放别的方块吗？
+[Chat] {"event": "user", "text": "你刚刚做了哪些操作？", "interrupt": false}
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(-0.000,-0.000,-0.000) RTF=0.91
+[状态心跳] NAVIGATE | pos=(+0.56,+0.09) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(-0.000,-0.000,-0.000) RTF=0.91
+[状态心跳] NAVIGATE | pos=(+0.56,+0.09) | pinched=0 | nav_active=0
+[Drive] stop cmd=(0.000,0.000,0.000) actual=(-0.000,-0.000,-0.000) RTF=0.78
+[状态心跳] NAVIGATE | pos=(+0.56,+0.09) | pinched=0 | nav_active=0
+[Chat] {"event": "react", "step": 1, "thought": "", "tools": [], "reply": "刚刚的操作依次是：\n1. 探索中先后发现1号(0.43,-0.15)、2号(0.49,0.22)两个黄色方块，并确认绿色回收区在(0.81,0.11)附近；\n2. 按你要求往左走：先试0.5m被挡住失败，改成0.3m成功，位置到(0.00,0.29)；\n3. 调用回收流程抓取2号方块，运到绿色区域放下，结果 delivered，核验计数变为1件；途中还发现了3号方块(0.73,0.05)，现在也显"}
+机器人 > 刚刚的操作依次是：
+1. 探索中先后发现1号(0.43,-0.15)、2号(0.49,0.22)两个黄色方块，并确认绿色回收区在(0.81,0.11)附近；
+2. 按你要求往左走：先试0.5m被挡住失败，改成0.3m成功，位置到(0.00,0.29)；
+3. 调用回收流程抓取2号方块，运到绿色区域放下，结果 delivered，核验计数变为1件；途中还发现了3号方块(0.73,0.05)，现在也显示在区域内。
+
+当前我在(0.56,0.09)，空爪，附近还剩1号方块可抓。要继续吗？
+[Chat] {"event": "session_end", "verified": 1}

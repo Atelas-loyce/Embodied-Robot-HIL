@@ -106,6 +106,7 @@ class Explorer(Node):
             msg.pose.pose.position.x, msg.pose.pose.position.y = xy
             msg.pose.pose.orientation.w = math.cos(heading/2)
             msg.pose.pose.orientation.z = math.sin(heading/2)
+        self.action_task = self.task
         self.active, self.goal = kind, xy
         self.cancelled = self.handoff = False
         self.deadline = time.monotonic() + (46 if kind=='spin' else 90)
@@ -133,6 +134,11 @@ class Explorer(Node):
         now = time.monotonic()
         kind, self.active, self.goal_handle = self.active, None, None
         self.next_plan = now+1.
+        if self.action_task and self.action_task["phase"] in ("SCAN","GOTO"):
+            if self.task == self.action_task and self.mode != "PAUSED":
+                self.respond(bool(ok and not self.cancelled))
+            self.failed = False
+            return
         if getattr(self,'handoff',False) and self.task and self.task['phase']==kind:
             self.handoff=False
             self.respond(True)
@@ -164,7 +170,10 @@ class Explorer(Node):
         task=self.task
         if not task or task['phase']=='SEARCH':
             return False
-        if task['phase'] not in ('PICK','RETURN'):
+        if task["phase"] == "SCAN" and self.answer is None:
+            self.need_scan = True
+            return False
+        if task['phase'] not in ('PICK','RETURN','SCAN','GOTO'):
             return True
         if self.answer is not None:
             self.answer_pub.publish(String(data=json.dumps(self.answer)))
@@ -184,6 +193,16 @@ class Explorer(Node):
         o=info.origin
         a=yaw(o.orientation)
         c,s=math.cos(a),math.sin(a)
+        if task["phase"] == "GOTO":
+            dx,dy = target[0]-o.position.x,target[1]-o.position.y
+            col = math.floor((c*dx+s*dy)/info.resolution)
+            row = math.floor((c*dy-s*dx)/info.resolution)
+            if (0 <= row < info.height and 0 <= col < info.width and free[row,col]
+                    and clearance[row,col] > SWEEP_RADIUS + .025):
+                self.send("GOTO", tuple(map(float, target)))
+            else:
+                self.respond(False)
+            return True
         if task['phase']=='PICK' and self.zone_odom:
             # RGB-D can see the mat through a doorway before SLAM maps the route.
             ca,sa=math.cos(yaw(tr.rotation)),math.sin(yaw(tr.rotation))
@@ -275,6 +294,9 @@ class Explorer(Node):
             if np.all(np.hypot(cc+.5-x, rr+.5-y)*info.resolution > SWEEP_RADIUS + .71*info.resolution):
                 self.send('spin',pos)
                 return
+            if self.task and self.task["phase"] == "SCAN":
+                self.respond(False)
+                return
             self.log('Skipping spin: obstacle in arm sweep')
             self.scanned.append(pos)  # do not repeat an unsafe spin at this viewpoint
         started = time.perf_counter()
@@ -309,3 +331,4 @@ def main():
 
 if __name__=='__main__':
     main()
+

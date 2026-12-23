@@ -7,7 +7,7 @@
   4. 把【纯视觉算出的坐标/速度】拼进 29 维 obs，直接喂给你刚刚训好的 `lekiwi_pick_best.pt` 策略完成抓取举高！
 
 运行方式:
-    python -m my_lekiwi_rl.play_vision
+    .\luwu_mjlab\.venv\Scripts\python.exe -m my_lekiwi_rl.play_vision
 """
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 """在 MuJoCo 3D 窗口中实时验收你的 LeKiwi 动态掉落方块抓取策略.
 
 运行方式:
-    python -m my_lekiwi_rl.play
+    .\luwu_mjlab\.venv\Scripts\python.exe -m my_lekiwi_rl.play
 """
 
 from __future__ import annotations
