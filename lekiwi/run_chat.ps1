@@ -3,6 +3,8 @@
     [int]$Domain = 98,
     [ValidateSet("auto", "basalt", "ollama")]
     [string]$Backend = "basalt",
+    [ValidateSet("patrol", "unseen")]
+    [string]$Scene = "patrol",
     [switch]$WithRviz
 )
 
@@ -61,8 +63,8 @@ if (-not $Ready) {
 }
 Start-Sleep -Seconds 3
 
-Write-Host "[2/3] 正在新窗口启动 MuJoCo 3D 仿真 + OpenCV 视觉 (--chat --seed $Seed)..." -ForegroundColor Cyan
-$SimProc = Start-Process -FilePath $SimPy -ArgumentList @("-m", "my_lekiwi_rl.lekiwi_patrol_sim", "--chat", "--port", "$Port", "--seed", "$Seed") -WorkingDirectory $Root -PassThru
+Write-Host "[2/3] 正在新窗口启动 MuJoCo 3D 仿真 + OpenCV 视觉 (--chat --scene $Scene --seed $Seed)..." -ForegroundColor Cyan
+$SimProc = Start-Process -FilePath $SimPy -ArgumentList @("-m", "my_lekiwi_rl.lekiwi_patrol_sim", "--chat", "--scene", "$Scene", "--port", "$Port", "--seed", "$Seed") -WorkingDirectory $Root -PassThru
 
 Write-Host "      等待仿真状态快照就绪 (最多 25 秒)..." -ForegroundColor Gray
 $StartTime = Get-Date

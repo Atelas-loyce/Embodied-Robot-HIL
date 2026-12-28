@@ -1,0 +1,174 @@
+<mujoco model="lekiwi_indoor_scene">
+  <include file="lekiwi/lekiwi.xml"/>
+
+  <option timestep="0.002" cone="elliptic" impratio="20"/>
+
+  <statistic center="0.3 0.0 0.15" extent="2.6"/>
+
+  <visual>
+    <headlight diffuse="0.72 0.70 0.66" ambient="0.38 0.37 0.35" specular="0.18 0.18 0.18"/>
+    <rgba haze="0.18 0.20 0.24 1"/>
+    <global azimuth="138" elevation="-24" offheight="640"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.82 0.86 0.92" rgb2="0.48 0.54 0.62" width="512" height="1024"/>
+    <!-- Warm indoor hardwood floor texture -->
+    <texture type="2d" name="wood_floor_tex" builtin="checker" mark="edge"
+             rgb1="0.62 0.48 0.34" rgb2="0.57 0.43 0.30" markrgb="0.45 0.33 0.22" width="256" height="256"/>
+    <material name="wood_floor" texture="wood_floor_tex" texuniform="true" texrepeat="4 4" reflectance="0.12" shininess="0.25"/>
+    <!-- Woven light-gray living room rug -->
+    <texture type="2d" name="rug_tex" builtin="checker" rgb1="0.78 0.77 0.74" rgb2="0.73 0.72 0.69" width="128" height="128"/>
+    <material name="rug_mat" texture="rug_tex" texuniform="true" texrepeat="12 12" roughness="0.95"/>
+    <!-- Interior wall plaster & oak furniture -->
+    <material name="wall_mat" rgba="0.90 0.88 0.84 1.0" roughness="0.85"/>
+    <material name="baseboard_mat" rgba="0.96 0.96 0.95 1.0" roughness="0.5"/>
+    <material name="oak_mat" rgba="0.46 0.32 0.20 1.0" roughness="0.55" shininess="0.2"/>
+    <material name="sofa_mat" rgba="0.26 0.34 0.44 1.0" roughness="0.9"/>
+    <material name="cushion_mat" rgba="0.82 0.74 0.60 1.0" roughness="0.9"/>
+    <material name="pot_mat" rgba="0.72 0.38 0.24 1.0" roughness="0.7"/>
+    <material name="leaf_mat" rgba="0.18 0.48 0.20 1.0" roughness="0.6"/>
+    <material name="recycle_mat" rgba="0.16 0.72 0.34 0.92" roughness="0.7"/>
+    <!-- Everyday graspable object materials -->
+    <material name="bottle_plastic" rgba="0.72 0.88 0.98 0.82" specular="0.6" shininess="0.8"/>
+    <material name="bottle_label" rgba="0.12 0.45 0.85 1.0" roughness="0.4"/>
+    <material name="bottle_cap" rgba="0.10 0.42 0.88 1.0" roughness="0.3"/>
+    <material name="orange_skin" rgba="0.98 0.50 0.04 1.0" roughness="0.65" specular="0.18"/>
+    <material name="apple_skin" rgba="0.84 0.09 0.11 1.0" specular="0.45" shininess="0.65"/>
+    <material name="can_red" rgba="0.86 0.10 0.12 1.0" specular="0.8" shininess="0.85"/>
+    <material name="can_silver" rgba="0.82 0.84 0.86 1.0" specular="0.9" shininess="0.9"/>
+  </asset>
+
+  <worldbody>
+    <!-- Soft overhead indoor room lighting -->
+    <light pos="0.5 0.0 2.4" dir="0 0 -1" directional="true" diffuse="0.80 0.78 0.74"/>
+    <light pos="-0.8 0.8 2.0" dir="0.3 -0.2 -1" directional="false" diffuse="0.35 0.35 0.38"/>
+
+    <!-- Hardwood floor -->
+    <geom name="floor" pos="0 0 -0.1" size="6 6 0.05" type="plane" material="wood_floor"
+          friction="1.0 0.05 0.001"/>
+
+    <!-- Living room area rug (visual only, flush on floor) -->
+    <geom name="area_rug" type="box" pos="0.45 0.0 -0.0992" size="0.95 0.75 0.0008"
+          material="rug_mat" contype="0" conaffinity="0"/>
+
+    <!-- Green recycling zone mat to the side -->
+    <geom name="recycle_zone" type="box" pos="-0.35 -0.55 -0.0988" size="0.22 0.22 0.0012"
+          material="recycle_mat" contype="0" conaffinity="0"/>
+
+    <!-- Indoor room walls + white baseboards -->
+    <body name="room_walls" pos="0 0 0">
+      <!-- Front wall (behind objects, gives clean indoor backdrop) -->
+      <geom name="wall_front" type="box" pos="1.85 0.0 0.65" size="0.06 2.4 0.75" material="wall_mat"/>
+      <geom name="trim_front" type="box" pos="1.785 0.0 -0.04" size="0.01 2.38 0.06" material="baseboard_mat" contype="0" conaffinity="0"/>
+      <!-- Left wall -->
+      <geom name="wall_left" type="box" pos="0.35 1.85 0.65" size="1.56 0.06 0.75" material="wall_mat"/>
+      <geom name="trim_left" type="box" pos="0.35 1.785 -0.04" size="1.54 0.01 0.06" material="baseboard_mat" contype="0" conaffinity="0"/>
+      <!-- Right wall -->
+      <geom name="wall_right" type="box" pos="0.35 -1.85 0.65" size="1.56 0.06 0.75" material="wall_mat"/>
+      <geom name="trim_right" type="box" pos="0.35 -1.785 -0.04" size="1.54 0.01 0.06" material="baseboard_mat" contype="0" conaffinity="0"/>
+      <!-- Back wall -->
+      <geom name="wall_back" type="box" pos="-1.20 0.0 0.65" size="0.06 1.90 0.75" material="wall_mat"/>
+    </body>
+
+    <!-- Indoor furniture backdrop (RoboCasa / apartment style, well clear of robot workspace) -->
+    <!-- 1. Sofa against left wall -->
+    <body name="sofa" pos="0.45 1.38 -0.10">
+      <geom type="box" pos="0 0 0.16" size="0.68 0.34 0.16" material="sofa_mat"/>
+      <geom type="box" pos="0 0.28 0.42" size="0.68 0.08 0.24" material="sofa_mat"/>
+      <geom type="box" pos="-0.64 0 0.28" size="0.08 0.34 0.20" material="sofa_mat"/>
+      <geom type="box" pos="0.64 0 0.28" size="0.08 0.34 0.20" material="sofa_mat"/>
+      <geom type="box" pos="-0.32 0.16 0.38" size="0.16 0.06 0.14" material="cushion_mat"/>
+      <geom type="box" pos="0.32 0.16 0.38" size="0.16 0.06 0.14" material="cushion_mat"/>
+    </body>
+
+    <!-- 2. Wooden side table / TV console against front wall -->
+    <body name="console_table" pos="1.50 0.0 -0.10">
+      <geom type="box" pos="0 0 0.42" size="0.24 0.78 0.03" material="oak_mat"/>
+      <geom type="box" pos="-0.20 -0.70 0.20" size="0.025 0.025 0.20" material="oak_mat"/>
+      <geom type="box" pos="-0.20  0.70 0.20" size="0.025 0.025 0.20" material="oak_mat"/>
+      <geom type="box" pos=" 0.20 -0.70 0.20" size="0.025 0.025 0.20" material="oak_mat"/>
+      <geom type="box" pos=" 0.20  0.70 0.20" size="0.025 0.025 0.20" material="oak_mat"/>
+      <!-- Decorative books & lamp on console -->
+      <geom type="box" pos="0 -0.42 0.48" size="0.10 0.14 0.03" rgba="0.22 0.40 0.56 1"/>
+      <geom type="cylinder" pos="0 0.48 0.52" size="0.06 0.07" rgba="0.88 0.85 0.78 1"/>
+      <geom type="cylinder" pos="0 0.48 0.67" size="0.11 0.09" rgba="0.96 0.92 0.80 1"/>
+    </body>
+
+    <!-- 3. Potted indoor plant in front-right corner -->
+    <body name="potted_plant" pos="1.45 -1.35 -0.10">
+      <geom type="cylinder" pos="0 0 0.14" size="0.14 0.14" material="pot_mat"/>
+      <geom type="cylinder" pos="0 0 0.32" size="0.025 0.12" material="oak_mat"/>
+      <geom type="sphere" pos="0 0 0.48" size="0.18" material="leaf_mat"/>
+      <geom type="sphere" pos="0.10 0.08 0.42" size="0.12" material="leaf_mat"/>
+      <geom type="sphere" pos="-0.10 -0.06 0.44" size="0.12" material="leaf_mat"/>
+    </body>
+
+    <!-- 4. Wooden bookshelf against right wall -->
+    <body name="bookshelf" pos="0.55 -1.55 -0.10">
+      <geom type="box" pos="0 0 0.55" size="0.48 0.18 0.55" material="oak_mat"/>
+    </body>
+
+    <!-- 5. Low oak coffee table (14cm tall — within SO-ARM100 physical reach for place_on / place_at!) -->
+    <body name="low_table" pos="0.52 -0.50 -0.10">
+      <geom name="low_table_top" type="box" pos="0 0 0.13" size="0.16 0.20 0.012"
+            material="oak_mat" condim="4" friction="1.8 0.05 0.01"/>
+      <geom type="box" pos="-0.13 -0.17 0.06" size="0.016 0.016 0.06" material="oak_mat"/>
+      <geom type="box" pos="-0.13  0.17 0.06" size="0.016 0.016 0.06" material="oak_mat"/>
+      <geom type="box" pos=" 0.13 -0.17 0.06" size="0.016 0.016 0.06" material="oak_mat"/>
+      <geom type="box" pos=" 0.13  0.17 0.06" size="0.016 0.016 0.06" material="oak_mat"/>
+    </body>
+
+    <!-- ==================== REALISTIC EVERYDAY GRASPABLE OBJECTS ==================== -->
+
+    <!-- 1. Water Bottle (矿泉水瓶: translucent body + blue label + narrow neck + blue cap, Ø3.0cm x 8.8cm) -->
+    <body name="water_bottle" pos="0.44 0.13 -0.056">
+      <joint name="water_bottle_free" type="free"/>
+      <geom name="water_bottle_geom" type="cylinder" pos="0 0 0" size="0.015 0.030"
+            material="bottle_plastic" mass="0.024" condim="6"
+            friction="2.4 0.12 0.04" solimp="0.95 0.99 0.001" solref="0.01 1"/>
+      <geom name="water_bottle_label" type="cylinder" pos="0 0 -0.002" size="0.0155 0.012" mass="0.0001"
+            material="bottle_label" contype="0" conaffinity="0"/>
+      <geom name="water_bottle_shoulder" type="sphere" pos="0 0 0.030" size="0.0145" mass="0.0001"
+            material="bottle_plastic" contype="0" conaffinity="0"/>
+      <geom name="water_bottle_neck" type="cylinder" pos="0 0 0.043" size="0.007 0.008" mass="0.0001"
+            material="bottle_plastic" contype="0" conaffinity="0"/>
+      <geom name="water_bottle_cap" type="cylinder" pos="0 0 0.053" size="0.008 0.005" mass="0.0001"
+            material="bottle_cap" contype="0" conaffinity="0"/>
+    </body>
+
+    <!-- 2. Orange (橘子: realistic bright orange sphere + tiny green calyx/stem, Ø3.4cm) -->
+    <body name="orange" pos="0.42 0.0 -0.083">
+      <joint name="orange_free" type="free"/>
+      <geom name="orange_geom" type="sphere" pos="0 0 0" size="0.017"
+            material="orange_skin" mass="0.026" condim="6"
+            friction="2.4 0.12 0.04" solimp="0.95 0.99 0.001" solref="0.01 1"/>
+      <geom name="orange_stem" type="cylinder" pos="0 0 0.017" size="0.003 0.003"
+            material="leaf_mat" contype="0" conaffinity="0"/>
+    </body>
+
+    <!-- 3. Red Apple (红苹果: glossy deep-red sphere + brown stem + green leaf, Ø3.4cm) -->
+    <body name="apple" pos="0.44 -0.13 -0.083">
+      <joint name="apple_free" type="free"/>
+      <geom name="apple_geom" type="sphere" pos="0 0 0" size="0.017"
+            material="apple_skin" mass="0.026" condim="6"
+            friction="2.4 0.12 0.04" solimp="0.95 0.99 0.001" solref="0.01 1"/>
+      <geom name="apple_stem" type="cylinder" pos="0 0 0.019" size="0.002 0.005" mass="0.0001"
+            material="oak_mat" contype="0" conaffinity="0"/>
+      <geom name="apple_leaf" type="ellipsoid" pos="0.006 0 0.020" size="0.006 0.004 0.002" mass="0.0001"
+            material="leaf_mat" contype="0" conaffinity="0"/>
+    </body>
+
+    <!-- 4. Soda Can (易拉罐: metallic red cylinder + silver rims, Ø3.0cm x 6.0cm) -->
+    <body name="soda_can" pos="0.54 0.06 -0.070">
+      <joint name="soda_can_free" type="free"/>
+      <geom name="soda_can_geom" type="cylinder" pos="0 0 0" size="0.015 0.028"
+            material="can_red" mass="0.026" condim="6"
+            friction="2.4 0.12 0.04" solimp="0.95 0.99 0.001" solref="0.01 1"/>
+      <geom name="soda_can_top" type="cylinder" pos="0 0 0.029" size="0.014 0.002" mass="0.0001"
+            material="can_silver" contype="0" conaffinity="0"/>
+      <geom name="soda_can_bot" type="cylinder" pos="0 0 -0.029" size="0.014 0.002" mass="0.0001"
+            material="can_silver" contype="0" conaffinity="0"/>
+    </body>
+  </worldbody>
+</mujoco>

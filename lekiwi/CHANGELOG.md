@@ -95,3 +95,111 @@
   - 去重/投放吸附/地标单测 + `check_mission`、`check_actions`、`check_context`、`check_mcp`、`check_action_mcp`：全部 PASS。
   - 真实 MuJoCo + ROS 2 + Basalt 35B 联合仿真（[chat-scenegraph-sil.txt](docs/evidence/chat-scenegraph-sil.txt)）：模型自主巡视建图并精准报出柱子坐标 `(1.86, -0.85)`、`(1.85, 0.88)` 与 3 个障碍箱坐标；随后自主用单位向量算出 `pillar_1` 前方 0.6m 安全点 `(1.32, -0.60)` 并尝试绕行。
 - 未验证事项：跨房间未建图穿门导航至远端柱子、Ollama `qwen2.5vl:7b` 同场景对照与 STM32 实板 HIL 尚未验收。
+
+## 2026-12-23 V0.5.2 未见泛化户型、配对对照评测与合成轨迹数据集
+- 问题：此前所有实验均在单一三房间户型上进行，缺少未见新户型的跨布局泛化评测、规则基线 vs Ollama 7B vs Basalt 35B 的同种子量化对照表，以及标准 JSONL 合成轨迹数据集；同时发现 Ollama 版 `qwen2.5vl:7b` 不支持原生 `tools` 字段（返回 400）及冷启动快照超时问题。
+- 改动文件：新增未见 L 型双绕廊泛化场景 `lekiwi_repo/packages/lekiwi_sim/lekiwi_sim/assets/lekiwi_unseen_scene.xml` 并镜像同步至 `docs/scenes/lekiwi_unseen_scene.xml`（3 根立柱 + 2 个障碍箱 + 错位门洞）；新增 `benchmarks/eval_agents.py`、`datasets/README.md`、`datasets/synthetic_trajectories.jsonl`、`docs/evidence/eval_v052_summary.csv`、`docs/evidence/eval_v052_report.md`；修改 `my_lekiwi_rl/lekiwi_patrol_sim.py`（新增 `--scene patrol|unseen`）、`action_mission.py`（支持 `LEKIWI_CHAT_BACKEND`）、`llm_backend.py`（Ollama 400 自动回退 JSON-Schema 多模态工具调用）、`chat_agent.py`（`observe_with_retry` 扩至 24 次兼容冷启动）、`check_collect.py`（记录 `ActionMission.start` 避免早退空等）、`run_chat.ps1`（新增 `-Scene patrol|unseen`）、`CHANGELOG.md`。
+- 验证命令与结果：
+  - 未见户型随机采样检验：`lekiwi_unseen_scene.xml` 通过 50 个随机种子（100–149）无碰撞采样。
+  - 配对对照 SIL 评测（`patrol:42` 与未见 `unseen:102`，单轮预算 360s，[eval_v052_report.md](docs/evidence/eval_v052_report.md)）：
+    - **Basalt `Qwen4-35B-A3B`**（16K ctx + 7.5GB 显存）：**2/2（100%）**，`patrol:42` 209.1s（5 次调用，0 失败，1/1），`unseen:102` 91.4s（3 次调用，0 失败，1/1）；
+    - **Ollama `qwen2.5vl:7b`**（JSON-Schema 多模态回退）：**1/2（50%）**，`unseen:102` 190.1s（6 次调用，2 次失败后自主恢复 1 次，1/1），`patrol:42` 探索 2 片后提前结束（109.9s，0/1）；
+    - **规则基线（`--survey-collect`，固定 3 件目标）**：360s 内两场景均完成 `2/3` 件核验回收，验证未见户型物理可通行。
+  - 导出 6 回合完整事件流至 [datasets/synthetic_trajectories.jsonl](datasets/synthetic_trajectories.jsonl)。
+- 未验证事项：更多随机种子（5–10 组）的大规模统计与 STM32 实板 HIL 完整闭环尚未验收。
+
+## 2026-12-23 V0.5.3 去颜色筛子的深度 3D 几何物体检测（Color-Agnostic Depth Detection）
+- 问题：此前 `semantic_memory.py` 通过写死的黄色 HSV 阈值筛出可抓取方块，若将目标换成红/蓝/白等其他颜色，机器人将完全无法检测与抓取。
+- 改动文件：`my_lekiwi_rl/semantic_memory.py`（移除黄色 HSV 筛选，改为基于 RGB-D 深度图世界高度 `wz` + 8 cm 深度跳变断边 + 连通域整块高度过滤的纯 3D 几何小物体检测，颜色仅在检出后作为语义属性 `color` 标注）、`my_lekiwi_rl/lekiwi_patrol_sim.py`（兼容 4 元组并在 OpenCV 窗口实时标注检出物体颜色属性）、`my_lekiwi_rl/context_manager.py`（在 `[语义记忆-可抓取物体(深度几何检测)]` 中向大模型透传物体颜色属性）、新增 `my_lekiwi_rl/check_color_agnostic.py`、`CHANGELOG.md`。
+- 验证命令与结果：
+  - `check_memory`：PASS（`front` 与 `survey` 双视角定位误差 `0.41 cm`，零墙面/立柱误报）。
+  - `check_color_agnostic`：PASS，无需任何颜色阈值改动，纯深度几何对 **黄 / 红 / 蓝 / 白** 四色方块定位误差均为 **`0.10 cm`**，颜色属性标注 4/4 全对。
+  - 既有回归：`check_mission`、`check_actions`、`check_context`、`check_mcp`、`check_action_mcp` 全部 PASS。
+- 未验证事项：多色混合场景下的端到端长程分拣 SIL 与 STM32 实板 HIL 尚未验收。
+
+## 2026-12-24 V0.5.4 监督学习 3D 点云抓取（PointNet + 雅可比 IK）与 PPO 正面对照实验
+- 目标：实现不依赖奖励试错的“路线 1（监督学习 3D 点云抓取位姿预测 + 经典雅可比逆运动学 IK）”，并与既有 29/9 PPO 强化学习策略在多形状物体上正面量化对照。
+- 新增文件：`my_lekiwi_rl/grasp_pointnet.py`（无颜色深度图 3D 点云提取 + 轻量 `GraspPointNet`）、`my_lekiwi_rl/grasp_ik.py`（MuJoCo 阻尼最小二乘雅可比 IK 与四阶段抓举执行器）、`my_lekiwi_rl/train_grasp_sl.py`（合成 1,800 条方块/旋转长方体/小圆柱 3D 点云样本并监督训练）、`my_lekiwi_rl/eval_sl_vs_ppo.py`、`my_lekiwi_rl/checkpoints/grasp_pointnet.pt`、`docs/evidence/sl_vs_ppo_summary.csv`、`docs/evidence/sl_vs_ppo_report.md`、`CHANGELOG.md`。保留全部既有模式、PPO 权重、29/9 接口、PID/Nav2 参数和 STM32 路径。
+- 验证命令与结果：
+  - 监督训练（`python -m my_lekiwi_rl.train_grasp_sl --samples 1800 --epochs 80`）：9.0 s 合成 1,800 帧 3D 点云，20.4 s 完成 RTX 5070 Ti CUDA 训练，验证集 3D 位置误差 `6.04 mm`、偏航角误差 `13.2°`。
+  - 90 轮正面对照（`python -m my_lekiwi_rl.eval_sl_vs_ppo --episodes 15`，[sl_vs_ppo_report.md](docs/evidence/sl_vs_ppo_report.md)）：
+    - **标准正方体 (2.8 cm)**：`SL+IK` **100.0% (15/15, 155.4步)** vs `PPO` **100.0% (15/15, 83.7步)**（分布内 PPO 全身协同速度快约 1.85×）；
+    - **旋转长方体 (2.6×5.4 cm)**：`SL+IK` **93.3% (14/15, 152.7步)** vs `PPO` **80.0% (12/15, 179.7步)**（`SL+IK` 成功率高 +13.3% 且更快）；
+    - **小圆柱/小杯子 (Ø2.8×4.0 cm)**：`SL+IK` **100.0% (15/15, 156.9步)** vs `PPO` **93.3% (14/15, 88.3步)**；
+    - **综合（45 轮/方法）**：`SL+IK` **97.8% (44/45)**（纯深度点云、总训练约 30 秒） vs `PPO` **91.1% (41/45)**。
+- 未验证事项：`SL+IK` 尚未接入三房间长程巡检主循环（当前为独立对比基准，主巡检仍保留稳定 PPO 路径）。
+
+## 2026-12-24 V0.5.5 本机 SmolVLA（LeRobot 0.7.1）数据录制与 SFT 微调全流程
+- 目标：在本地 RTX 5070 Ti Laptop（12 GB 显存）上搭建完全隔离的 `D:\lekiwi_vla\.venv`（Python 3.12 + PyTorch 2.14.1+cu130 + `lerobot[smolvla,dataset] 0.7.1` + MuJoCo 4.2.0），复现“MuJoCo 自动录数据 → SmolVLA SFT 微调 → MuJoCo 3D 自然语言实时演示”完整 VLA 工程闭环，所有模型与数据均落盘至 D 盘（`HF_HOME=D:\huggingface`）。
+- 新增文件：`my_lekiwi_rl/record_vla_dataset.py`（复用 V0.5.4 `PointNet + IK` 全自动录制 25 Hz LeRobot v3 数据集，含前置 RGB `observation.images.camera1`、9 维状态、9 维动作与 12 种颜色×形状自然语言指令）、`train_smolvla_sft.ps1`（自动拉取 `lerobot/smolvla_base` 至 `D:\huggingface\smolvla_base` 并冻结 VLM 主干、仅训练 Action Expert）、`my_lekiwi_rl/play_smolvla.py`（`spawn` 子进程离屏 RGB 渲染 + MuJoCo 3D 被动视窗自然语言交互与无头评测）、`run_smolvla_demo.ps1`、`CHANGELOG.md`。保留全部既有模式、PPO 29/9、PointNet+IK、VLM `--chat`、ROS 2 与 `--stm32 COM5` 路径。
+- 验证命令与结果：
+  - 数据录制（`record_vla_dataset.py --episodes 60 --overwrite`）：142.0 s 录制 **60 条成功轨迹（4,601 帧，60/63 = 95.2%，12 种指令）**至 `D:\lekiwi_vla\datasets\lekiwi_grasp_v1`。
+  - 本机 SFT 微调（`.\train_smolvla_sft.ps1 -Steps 1200 -BatchSize 4 -SaveFreq 600 -Clean`）：耗时 **6 分 58 秒**，PyTorch 显存峰值仅 **1.85 GB**，训练 Loss 由 `1.222` 收敛至 **`0.131`**（`losses_after_rm_padding = 0.088`），权重保存至 `D:\lekiwi_vla\outputs\smolvla_lekiwi_v1\checkpoints\001200\pretrained_model`（并修复 `lerobot` 在 Windows 下创建 `last` 软链接的 `WinError 1314` 权限兼容问题）。
+  - 端到端无头推理（`.\run_smolvla_demo.ps1 -Headless -Episodes 12`）：全链路 0 报错跑通（单轮 120 步推理约 3.4 s）；轨迹诊断显示仅 1.04 epoch 训练后 SmolVLA 已学会完整四阶段动作（底盘前进对准 → 停稳降臂 → 夹爪闭合 `0.88 → 0.07` → 抬臂，最小末端距目标 `4.45 cm`），因仅 1 个 epoch 存在约 3 cm 空间欠拟合，12 轮物理抓起率为 `0/12`（需增加训练步数至 5k–10k 步或扩充数据集进一步收敛）。
+  - 闭环纠偏与增训迭代（2026-12-25～2026-12-26）：
+    - 1）将 `play_smolvla.py` 默认 `n_action_steps` 由 `50`（2.0 s 开环盲走）改为 `10`（0.4 s 闭环重看摄像头），同套 1,200 步权重 12 轮举起率由 `0/12 (0.0%)` 升至 `1/12 (8.3%)`；
+    - 2）扩录 120 条成功轨迹（`D:\lekiwi_vla\datasets\lekiwi_grasp_v2`，8,975 帧，293.5 s）并运行 `.\train_smolvla_sft.ps1 -Steps 5000 -BatchSize 8 -SaveFreq 1000 -Clean`（32 分 35 秒，4.46 epoch / 40K 样本，PyTorch 显存峰值 `2.39 GB`，最终 `loss = 0.054` / `losses_after_rm_padding = 0.036`）；
+    - 3）同随机种子 12 轮无头实测（`.\run_smolvla_demo.ps1 -Headless -Episodes 12 -NActionSteps 10`）：**夹住率 `9/12 (75.0%)`、举起成功率 `8/12 (66.7%)`**，其中四色标准正方体 **`4/4 (100%)`**、小圆柱 **`3/4 (75%)`**、旋转长方体 **`1/4` 举起（`2/4` 夹住）**。
+- 未验证事项：多物体干扰指令区分抓取、10k+ 步进一步提升旋转长条精度，以及将 SmolVLA 接入三房间长程巡检尚未验收。
+
+## 2026-12-26 V0.5.6 SmolVLA 异步流式推理架构与双物体同屏 L-A 语言对齐训练
+- 问题：1）同步推理模式下每次重规划均阻塞 MuJoCo 物理与 3D 视窗导致画面卡顿；2）单物体场景下 SmolVLA 出现“语言坍缩（Language Shortcut）”，光看视觉即可盲抓而忽略语言条件 L。
+- 改动文件：`my_lekiwi_rl/play_smolvla.py`（升级为后台线程异步预取 + 时间偏移对齐 + 2 步过渡混合，减少渲染阻塞）；新增无视觉提示双物体场景 `lekiwi_repo/packages/lekiwi_sim/lekiwi_sim/assets/lekiwi_two_obj_scene.xml` 并镜像同步至 `docs/scenes/lekiwi_two_obj_scene.xml`；新增 `my_lekiwi_rl/record_vla_two_obj.py`（双物体二选一抓取 + 约 14% 静止负样本自动录制）、`my_lekiwi_rl/play_smolvla_two_obj.py`（双物体异步流式 3D 交互演示与 L-A 对齐无头评测，不将未知中文改写为抓方块指令）、`run_smolvla_two_obj.ps1`、`CHANGELOG.md`。
+- 验证命令与结果：
+  - 双物体数据集录制（`record_vla_two_obj.py --episodes 120 --overwrite`）：252.4 s 录制 **120 条（103 条双物体二选一抓取 + 17 条静止负样本，共 8,594 帧，零失败）**至 `D:\lekiwi_vla\datasets\lekiwi_two_obj_v1`。
+  - 双物体 L-A 对齐 SFT 训练（`.\train_smolvla_sft.ps1 -Steps 5000 -BatchSize 8 -SaveFreq 1000 -RepoId local/lekiwi_two_obj_v1 -DatasetRoot D:\lekiwi_vla\datasets\lekiwi_two_obj_v1 -OutputDir D:\lekiwi_vla\outputs\smolvla_two_obj_v1 -Clean`）：34 分 55 秒完成 **5,000 步**（4.65 epoch / 40K 样本，PyTorch 显存峰值 `2.39 GB`），最终 `loss = 0.027`（`losses_after_rm_padding = 0.019`），权重已保存至 `D:\lekiwi_vla\outputs\smolvla_two_obj_v1\checkpoints\last\pretrained_model`。
+  - 2026-12-27 实测与解冻对照实验：
+    - `smolvla_two_obj_v1`（3 色 2.8 cm，冻结 VLM，5,000 步）12 轮无头评测：`0/9` 抓起，负样本 `2/3 (66.7%)` 原地不动（`do nothing` 位移 `0.2 cm`、`stay still` `0.1 cm`）；同场景 4 组诊断中未见闲聊句 `who are you` 位移仅 `0.95 cm`（成功拒绝盲抓），但远景 12 像素色块在 3D 实测中出现红黄混淆。
+    - `smolvla_two_obj_v2`（聚焦红/蓝高对比 3.2 cm，120 条 8,540 帧，解冻 VLM `train_expert_only=false`，4,000 步 / 1.87 epoch，28 分 01 秒，显存峰值 `3.30 GB`，`loss = 0.044`）12 轮无头评测：物理抓起恢复至 3 次（3.6～6.2 s 举高 `7.0～7.6 cm`），但 3 次均抓错目标颜色（`0/9` 选对、`3/9` 抓错、`1/3` 负样本不动）。
+    - 实验结论：在**单目远景相机（无腕部近景相机）+ 冻结 64-token 视觉编码器 + 小样本（120 条）**条件下，端到端 450M SmolVLA 难以同时完成精准选色与空间定位，验证了本项目主线采用 **“VLM 高层语义决策 + 3D 深度几何定位（0.10 cm）+ PointNet+IK（97.8%）/ PPO（91.1%）”分层架构**的工程合理性。
+- 未验证事项：加装夹爪腕部相机并上云端大样本（300+ 条 / 20k+ 步全解冻）的端到端 VLA 评测留作后续拓展，当前主线回归分层具身系统交付。
+
+## 2026-12-27 V0.6.0 逼真室内家居仿真与零微调开放词汇 3D 抓取（GroundingDINO + RGB-D + IK）
+- 目标：突破单一色块场景与端到端小 VLA 泛化瓶颈，构建仿 RoboCasa/家居风格的 MuJoCo 室内环境及逼真多材质日常物体（矿泉水瓶、橘子、红苹果、易拉罐），接入零微调预训练开放词汇检测大模型 `IDEA-Research/grounding-dino-tiny`（缓存于 `D:\huggingface`）+ 框内深度 3D 点云定位 + 雅可比 IK 抓取与回收闭环。
+- 新增文件：`lekiwi_repo/packages/lekiwi_sim/lekiwi_sim/assets/lekiwi_indoor_scene.xml` 并镜像同步至 `docs/scenes/lekiwi_indoor_scene.xml`（木地板、地毯、墙面踢脚线、沙发、茶几、台灯、盆栽、书架、绿色回收垫，以及 `water_bottle`/`orange`/`apple`/`soda_can` 四个复合刚体；球形水果采用 `condim="6"` 真实滚动摩擦防止自滚）、`my_lekiwi_rl/open_vocab_detector.py`（零样本 GroundingDINO 检测 + 框内深度 3D 点云反投影与抗果蒂中位数 `z` 定位）、`my_lekiwi_rl/play_open_vocab_grasp.py`（Windows `spawn` 离屏 RGB-D 渲染 + 3D 实时交互演示，支持自然语言指定抓取或运送至绿色回收垫）、`run_open_vocab_demo.ps1`、`CHANGELOG.md`。保留全部既有模式与路径。
+- 验证命令与结果：
+  - 零样本 RGB-D 3D 定位实测（4 件日常物体同屏）：`water bottle` 置信度 `0.84` 误差 **`0.11 cm`**、`orange` `0.70` 误差 **`0.08 cm`**、`red apple` `0.85` 误差 **`0.05 cm`**、`red soda can` `0.72` 误差 **`0.03 cm`**，`banana` 未误报。
+  - 15 轮全自动无头基准（`.\run_open_vocab_demo.ps1 -Headless`，4 物体 × 3 组随机乱序摆放 + 3 组缺席负样本）：
+    - **日常物体选择性抓起率：`12/12 (100.0%)`**（矿泉水瓶 `3/3`、橘子 `3/3`、红苹果 `3/3`、易拉罐 `3/3`，零抓错，单轮约 `1.1～2.4 s`）；
+    - **不存在物体拒绝率：`2/3 (66.7%)`**（`banana`、`laptop` 精准拒绝不动，`coffee mug` 因圆柱外形相似误匹配 `soda_can`）。
+- 未验证事项：将 `GroundingDINO + RGB-D` 开放词汇检测接入三房间 SLAM/Nav2 长程巡检与 Basalt 35B `--chat` 主循环、以及 STM32 实板 HIL 验收尚未开展。
+
+## 2026-12-27 V0.6.1 双系统逼真室内具身 Agent（Basalt 35B VLM + GroundingDINO + RGB-D + IK）
+- 目标：将 VLM 慢系统大脑（Basalt `Qwen4-35B-A3B` / Ollama `qwen2.5vl:7b`）与零微调开放词汇 3D 抓取技能（`GroundingDINO-tiny + RGB-D + 雅可比 IK`）正式合体，实现逼真室内客厅中的自由多轮对话、实时看图问答、多步规划、选择性回收与持物待命。
+- 新增文件：`my_lekiwi_rl/indoor_vlm_agent.py`（6 工具 Function Calling：`scan_objects`/`pick_object`/`deliver_to_recycle_zone`/`place_here`/`move_relative`/`reset_scene`；连 Basalt 35B 时自动将 `GroundingDINO-tiny` 置于 CPU 释放 100% 12GB 显存，修复全向轮 `wz` 偏航反馈符号）、`run_indoor_agent.ps1`（一键自动按安全 16K ctx / 7.5GB 显存参数拉起 Basalt 并启动 3D 室内对话演示）、`CHANGELOG.md`。
+- 验证命令与结果：
+  - 3 轮端到端无头联调（`.\run_indoor_agent.ps1 -HeadlessTest`，Basalt `Qwen4-35B-A3B` + CPU `GroundingDINO-tiny` + MuJoCo，总耗时 1 分 59 秒）：
+    - 第 1 轮“告诉我你面前有什么东西？”：模型自主调用 `scan_objects`，准确汇报地毯上 4 件物体（矿泉水瓶、橘子、红苹果、红色易拉罐）及 3D 坐标与背景木桌/台灯；
+    - 第 2 轮“把矿泉水瓶放到绿色回收区，其他水果别动”：自主规划 `pick_object("water bottle")`（`score=0.85`）→ `deliver_to_recycle_zone()`，成功送达回收垫 `(-0.21, -0.48)` 并自动退回 `(0, 0)`，水果原地未动；
+    - 第 3 轮“把橘子拿起来，先拿着别放”：调用 `pick_object("orange")`（`score=0.70`）稳稳抓起并保持夹持待命（`holding=orange | delivered=['water_bottle']`）。
+- 未验证事项：将本双系统室内技能进一步接入多房间 SLAM/Nav2 跨房巡检及 STM32 COM5 实板 HIL 闭环尚未开展。
+
+## 2026-12-28 V0.6.2 室内双系统 Agent 360° 虚拟激光雷达与双层碰撞自恢复
+- 问题：V0.6.1 室内单进程 Agent 仅依赖车头单目 RGB-D 摄像头，缺少 360° 周围净空感知与底层碰撞/堵转检测；小车卡进茶几腿与盆栽夹角时无法自知，只能反复硬顶导致朝向飘移并陷入重复 `turn_left` 死循环。
+- 改动文件：`my_lekiwi_rl/indoor_vlm_agent.py`（新增 36 束 `mujoco.mj_ray` 360° 虚拟激光雷达四向净空 `scan_lidar_clearance`、机器人-家具实时接触检测 `_detect_obstacle_contact`、28 步堵转/10 步碰撞看门狗自动刹车、底层自动脱困反射 `recover_to_open_space` 工具，以及向 Basalt 35B 实时注入四向净空与 `blocked_by:<furniture>` 结构化诊断）、`CHANGELOG.md`。
+- 验证命令与结果：
+  - 死角脱困实测（将 LeKiwi 置于茶几腿+盆栽+书架夹角 `(1.18, -0.95)`，初始净空 `前=0.22m, 后=0.45m, 左=0.06m, 右=0.15m`）：
+    - Step 1：Basalt 35B 识别三面受阻，调用 `recover_to_open_space` 沿后方退至 `(1.02, -0.95)`；
+    - Step 2：尝试左移 `0.5m` 时触发 `blocked_by:console_table`，看门狗立刻刹车并自动反射脱离至 `(0.88, -0.70)`，同步更新后方净空 `1.82m`；
+    - Step 3：Basalt 35B 反思后主动改向 `backward 0.5m` 顺利退回客厅开阔区 `(0.42, -0.61)`（最终四向净空 `前=0.97m, 后=1.36m, 左=1.45m, 右=0.56m`，无碰撞，朝向 `-10°`）。
+- 未验证事项：将本双系统室内技能与三房间 SLAM/Nav2 跨房巡检及 STM32 COM5 实板 HIL 闭环融合尚未开展。
+
+## 2026-12-28 V0.6.3 通用空间物理原语与组合泛化（`place_at` / `move_to` + 矮茶几）
+- 问题：V0.6.1～V0.6.2 的放置工具为业务专用的 `deliver_to_recycle_zone` 和 `place_here`，遇到“把易拉罐放到桌子上”“把橘子放到红苹果旁边”等新指令时因缺少对应专用工具而无法执行。
+- 改动文件：`lekiwi_repo/packages/lekiwi_sim/lekiwi_sim/assets/lekiwi_indoor_scene.xml` 并镜像同步至 `docs/scenes/lekiwi_indoor_scene.xml`（客厅新增 14.2 cm 高木质矮茶几 `low_table`，处于 SO-ARM100 0.24 m 可达高度内并纳入碰撞检测）；`my_lekiwi_rl/indoor_vlm_agent.py`（移除写死的专用投放工具，升级为通用空间物理原语 `place_at(x, y, z_above_floor)`（含高举越障进近、雅可比 IK 轻放、抬臂撤回与物理臂长 0.24 m 上限校验）与 `move_to(x, y, yaw_deg)`，`scan_objects` 新增物体离地高度 `height_cm` 返回）、`CHANGELOG.md`。
+- 验证命令与结果：
+  - 2 轮零微调组合泛化实测（Basalt `Qwen4-35B-A3B` + CPU `GroundingDINO-tiny` + MuJoCo，总耗时 1 分 59 秒）：
+    - 第 1 轮“把红色易拉罐放到矮茶几上”：模型自主拆解为 `scan_objects` → `pick_object("red soda can")` → `place_at(0.52, -0.42, 0.15)`，易拉罐稳稳落在 14.2 cm 茶几桌面上（`landed_xy=(0.54, -0.43)`、`landed_height_cm=17.0cm`，水平偏差仅 **`1.6 cm`**）；
+    - 第 2 轮“再回到观察位，把橘子放到红苹果旁边”：模型自主拆解为 `move_to(0, 0, 0)` → `scan_objects("orange. red apple")` → `pick_object("orange")` → 自主计算苹果旁坐标 `(0.43, -0.07+0.08=0.01)` → `place_at(0.43, 0.01, 0.03)`，橘子精准落于 `(0.43, 0.01)`（距红苹果 8.0 cm，落点偏差仅 **`0.5 cm`**）；
+    - 后续补充高处桌面抓取修复：`open_vocab_detector.py` 放开抓取高度上限至 `floor_z + 0.24` 并增加低位摄像头被桌沿遮挡的 `z_max - 2.2 cm` 补偿，`pick_object` 新增高处越障进近与抓后先退离桌边再收臂逻辑；实测从 14.2 cm 矮茶几桌面抓取 `red soda can` 返回 `success=True, holding='soda_can'`。
+    - 后续补充三阶段稳定轻放（Soft-Placement）与长任务步数放宽：`indoor_vlm_agent.py` 的 `place_at` 将原先距桌面 1.6 cm 直接松手升级为“贴近桌面 1 mm 触底 → 静止消抖 0.3 s → 0.5 s 线性缓慢松爪（`0.02 → 0.95`）→ 垂直抬臂 8.5 cm → 后撤退离（高处放置按 360° 激光雷达自动退至距桌沿 ≥ 0.52 m 保证低位摄像头越过桌沿看到桌面）”，并将单轮 ReAct `max_steps` 由 8 提升至 16；`pick_object` 新增 3D 尺寸过滤（拒识花盆等大型家具误检）、接近阶段家具碰撞看门狗及无论成败均先抬臂退离桌沿再收臂保护（杜绝勾桌角翻车）；同步修正 `play_open_vocab_grasp.py` 中 `water_bottle`（`0.030 m`）与 `soda_can`（`0.028 m`）的几何半高。实测“地面抓易拉罐 → 放 14.2 cm 矮茶几（误差 `1.6 cm`、直立 `0.0°`）→ 直接从茶几再抓起（`holding=soda_can`）→ 送至绿色回收垫（误差 `2.2 cm`）”四步全闭环 `100%` 通过且全程底盘倾角 **`0.0°`**。
+- 未验证事项：将本双系统通用原语与三房间 SLAM/Nav2 跨房巡检及 STM32 COM5 实板 HIL 闭环融合尚未开展。
+
+## 2026-12-28 V0.6.4 双目手眼协同（底盘 `FRONT` + 机械臂腕部俯视 `WRIST`）
+- 问题：LeKiwi 车头 `front` 摄像头离地仅 7.5 cm（低于 14.2 cm 矮茶几桌面 6.7 cm），贴近茶几时桌面完全被桌沿遮挡，导致无法直接看清或二次定位桌面物体。
+- 改动文件：`my_lekiwi_rl/play_open_vocab_grasp.py`（`_rgbd_worker` 新增 `render_dual` 双相机同步离屏 RGB-D 渲染，保留原 `render` 兼容）；`my_lekiwi_rl/open_vocab_detector.py`（新增腕部俯视视角窄深度切片 `2.8 cm` 与顶面偏移 `z_max - 1.5 cm` 定位补偿）；`my_lekiwi_rl/indoor_vlm_agent.py`（接入 `wrist` 摄像头，向 Basalt 35B 实时输入带标注的左右双视角拼图 `FRONT (chassis) | WRIST (arm top-down)`，`scan_objects`/`pick_object` 升级为双相机联合零样本检测与 3D 空间去重合并，并加入 28% 大框面积过滤防止桌角误检）、`CHANGELOG.md`。
+- 验证命令与结果：
+  - 极限贴桌盲区实测（将 LeKiwi 紧贴 14.2 cm 茶几边，底盘 `front` 完全钻入桌底，水瓶平躺于桌面 `(0.49, -0.41, 0.058)`）：腕部 `wrist` 俯视摄像头直接检出 `water bottle`（置信度 **`0.82`**），3D 定位 **`[0.491, -0.421, 0.058]`**（X 误差 `0.1 cm`、Z 误差 `0.0 cm`），同步生成的双视角 VLM 画面 `indoor_live_cam.jpg` 清晰显示桌面物体与夹爪状态；全程底盘倾角 `0.0°`。
+  - 实时用户打断与急停（Barge-In）：`indoor_vlm_agent.py` 新增后台 `stdin` 监听线程 + `interrupt_event` + `InterruptedByUser` 物理安全急停（三轮瞬间归零、机械臂锁死当前位置且持物不松爪），单轮 `max_steps` 放宽至 20，推理/执行任意时刻回车输入“停下/stop”可急停，输入新指令自动合规闭合未完成工具消息并立即切入新任务；实测运动中触发打断响应仅 **`11 ms`**（`dt=0.091 s`，三轮控制归零 `[0.0, 0.0, 0.0]`）。
+  - 桌面取回矿泉水瓶与长对话上下文稳定修复：修正 `lekiwi_indoor_scene.xml`（及 `docs/scenes` 镜像）中 `water_bottle` 瓶肩/瓶颈/瓶盖与 `soda_can` 上下沿装饰件未设 `mass="0.0001"` 导致的头重脚轻必倒问题，同步升级为 `condim="6"` 防滚摩擦；`pick_object` 新增可选 `target_xy` 坐标锁定、16 步线性缓夹、裸桌面高度带 (`10.5~15.2 cm`) 与腕部低置信度 (`<0.38`) 误检过滤、腕部主动视觉探头俯视 (`peek_arm`) 及抵近桌边即停稳抓取逻辑；`run_agent_turn` 升级为每步自动滑动裁剪历史（`_trim_history`）与单行精简状态注入，`run_indoor_agent.ps1` 调优 Basalt 为 `8K ctx / 6.0 GB / 512 MB RAM 护栏`。实测四步全闭环：**矿泉水瓶**（放茶几 `xy_err=1.0 cm` → 桌面一次抓起 `score=0.82` → 送回收垫）与**红色易拉罐**（放茶几 `xy_err=0.3 cm` → 不挪车原地主动视觉探头直接从茶几一次抓起 `score=0.72` → 送回收垫 `xy_err=0.3 cm`）均 100% 一次通过。
+- 未验证事项：横躺物体（长轴平行左右方向）的 6-DoF 偏航绕行对齐抓取，以及实物双 USB 摄像头（底盘 + 腕部）与 STM32 COM5 联合 HIL 闭环待后续验证。

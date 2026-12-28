@@ -141,7 +141,7 @@ async def call_mcp(client, name, params):
     return json.loads(reply.content[0].text)
 
 
-async def observe_with_retry(client, retries=8, delay=0.25):
+async def observe_with_retry(client, retries=24, delay=0.5):
     last_exc = None
     for i in range(retries):
         try:

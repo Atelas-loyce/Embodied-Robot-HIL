@@ -174,6 +174,7 @@ class ContextManager:
                 item = {
                     "discovery_rank": rank,
                     "id": int(q["id"]),
+                    "color": q.get("color", "unknown"),
                     "status": q.get("status", "available"),
                     "xyz": [round(float(v), 2) for v in xyz[:3]],
                     "distance_m": round(dist, 2),
@@ -300,14 +301,16 @@ class ContextManager:
             f"[四向激光雷达净空] {clr_str}",
         ]
         if objs:
+            col_cn = {"yellow": "黄色", "red": "红色", "blue": "蓝色", "green": "绿色",
+                      "orange": "橙色", "purple": "紫色", "white": "白色", "gray": "灰色", "black": "黑色"}
             parts = [
-                f"{q['id']}号(第{q['discovery_rank']}次发现, 坐标({q['xyz'][0]:.2f},{q['xyz'][1]:.2f}), "
-                f"距{q['distance_m']:.2f}m, 状态={q['status']})"
+                f"{q['id']}号({col_cn.get(q.get('color', ''), '未知颜色')}, 第{q['discovery_rank']}次发现, "
+                f"坐标({q['xyz'][0]:.2f},{q['xyz'][1]:.2f}), 距{q['distance_m']:.2f}m, 状态={q['status']})"
                 for q in objs
             ]
-            lines.append("[语义记忆-黄色方块] " + "；".join(parts))
+            lines.append("[语义记忆-可抓取物体(深度几何检测)] " + "；".join(parts))
         else:
-            lines.append("[语义记忆-黄色方块] 尚未发现")
+            lines.append("[语义记忆-可抓取物体(深度几何检测)] 尚未发现")
         if dz["known"] and dz["xyz"]:
             lines.append(f"[语义记忆-绿色回收区] 已确认 坐标=({dz['xyz'][0]:.2f},{dz['xyz'][1]:.2f}) 距{dz['distance_m']:.2f}m")
         else:

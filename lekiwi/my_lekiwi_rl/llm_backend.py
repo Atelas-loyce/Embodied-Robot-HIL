@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import time
+import urllib.error
 import urllib.request
 
 DEFAULT_BASALT_URL = os.getenv("LEKIWI_BASALT_URL", "http://127.0.0.1:18081/v1")
@@ -162,6 +163,84 @@ def _basalt_chat(messages, tools, model, b64, temperature, max_tokens, timeout):
     return {"thought": thought, "content": clean, "tool_calls": calls, "raw_message": msg}
 
 
+def _ollama_schema_fallback(ol_msgs, tools, model, temperature, max_tokens, timeout):
+    """Fallback for Ollama vision models (e.g. qwen2.5vl:7b) without native `tools` support."""
+    tool_names = [t["function"]["name"] for t in tools]
+    tool_desc = "\n".join(
+        f"- {t['function']['name']}: {t['function']['description']}" for t in tools
+    )
+    schema = {
+        "type": "object",
+        "properties": {
+            "thought": {"type": "string"},
+            "tool": {"type": "string", "enum": ["none"] + tool_names},
+            "object_id": {"type": "integer"},
+            "direction": {"type": "string", "enum": ["forward", "backward", "left", "right"]},
+            "distance_m": {"type": "number"},
+            "x": {"type": "number"},
+            "y": {"type": "number"},
+            "reply": {"type": "string"},
+        },
+        "required": ["thought", "tool", "object_id", "direction", "distance_m", "x", "y", "reply"],
+        "additionalProperties": False,
+    }
+    msgs = [dict(m) for m in ol_msgs]
+    # Convert any OpenAI-style tool role messages into plain user observations for Ollama VL
+    norm_msgs = []
+    for m in msgs:
+        role = m.get("role", "user")
+        if role == "tool":
+            norm_msgs.append({"role": "user", "content": f"[工具返回] {m.get('content', '')}"})
+        elif role == "assistant":
+            txt = m.get("content") or ""
+            if m.get("tool_calls"):
+                calls_s = ", ".join(
+                    f"{tc['function']['name']}({tc['function'].get('arguments', '')})"
+                    for tc in m["tool_calls"]
+                )
+                txt = (txt + f" [调用工具: {calls_s}]").strip()
+            norm_msgs.append({"role": "assistant", "content": txt})
+        else:
+            norm_msgs.append(m)
+    instr = (
+        "\n\n【当前可用工具（JSON格式调用）】\n"
+        + tool_desc
+        + "\n若需要调用工具，将 tool 设为对应工具名并填写所需参数（不需要的参数填 0 或 forward）；"
+        "若任务已完成或只需回答用户，将 tool 设为 \"none\" 并在 reply 写中文回复。"
+    )
+    if norm_msgs and norm_msgs[0]["role"] == "system":
+        norm_msgs[0] = dict(norm_msgs[0], content=norm_msgs[0]["content"] + instr)
+    payload = {
+        "model": model,
+        "messages": norm_msgs,
+        "stream": False,
+        "format": schema,
+        "options": {"temperature": temperature, "num_predict": max_tokens, "num_ctx": 8192},
+    }
+    res = _http_json(f"{DEFAULT_OLLAMA_URL}/api/chat", payload, timeout=timeout)
+    raw = (res.get("message") or {}).get("content") or "{}"
+    ans = json.loads(raw)
+    tname = ans.get("tool", "none")
+    calls = []
+    if tname in tool_names:
+        args = {}
+        if tname in ("grasp_object", "recycle_object"):
+            args["object_id"] = int(ans.get("object_id") or 0)
+        elif tname == "move_relative":
+            args["direction"] = ans.get("direction") or "forward"
+            args["distance_m"] = float(ans.get("distance_m") or 0.4)
+        elif tname == "navigate_to":
+            args["x"] = float(ans.get("x") or 0.0)
+            args["y"] = float(ans.get("y") or 0.0)
+        calls.append({"id": f"ol_call_{int(time.time() * 1000)}", "name": tname, "arguments": args})
+    return {
+        "thought": str(ans.get("thought") or ""),
+        "content": str(ans.get("reply") or ""),
+        "tool_calls": calls,
+        "raw_message": ans,
+    }
+
+
 def _ollama_chat(messages, tools, model, b64, temperature, max_tokens, timeout):
     ol_msgs = []
     last_user_idx = max((i for i, m in enumerate(messages) if m["role"] == "user"), default=-1)
@@ -180,7 +259,12 @@ def _ollama_chat(messages, tools, model, b64, temperature, max_tokens, timeout):
     }
     if tools:
         payload["tools"] = tools
-    res = _http_json(f"{DEFAULT_OLLAMA_URL}/api/chat", payload, timeout=timeout)
+    try:
+        res = _http_json(f"{DEFAULT_OLLAMA_URL}/api/chat", payload, timeout=timeout)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 400 and tools:
+            return _ollama_schema_fallback(ol_msgs, tools, model, temperature, max_tokens, timeout)
+        raise
     msg = res.get("message") or {}
     reasoning = (msg.get("thinking") or "").strip()
     think_in_text, clean = _split_think(msg.get("content") or "")

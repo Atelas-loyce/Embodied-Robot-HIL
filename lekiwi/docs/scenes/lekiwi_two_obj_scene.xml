@@ -1,0 +1,42 @@
+<mujoco model="lekiwi_two_obj_scene">
+  <include file="lekiwi/lekiwi.xml"/>
+
+  <option timestep="0.002" cone="elliptic" impratio="10"/>
+
+  <statistic center="0.2 0.0 0.05" extent="1.2"/>
+
+  <visual>
+    <headlight diffuse="0.65 0.65 0.65" ambient="0.35 0.35 0.35" specular="0.1 0.1 0.1"/>
+    <rgba haze="0.15 0.25 0.35 1"/>
+    <global azimuth="135" elevation="-24" offheight="640"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0.05 0.08 0.12" width="512" height="3072"/>
+    <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="0.22 0.28 0.34" rgb2="0.14 0.18 0.23"
+      markrgb="0.7 0.7 0.7" width="300" height="300"/>
+    <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="6 6" reflectance="0.15"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 2.0" dir="0 0 -1" directional="true"/>
+    <geom name="floor" pos="0 0 -0.1" size="5 5 0.05" type="plane" material="groundplane"
+          friction="1.0 0.05 0.001"/>
+
+    <!-- Object A (target or distractor, randomized color & position, NO visual target hints) -->
+    <body name="obj_a" pos="0.38 0.08 -0.084">
+      <joint name="obj_a_free" type="free"/>
+      <geom name="obj_a_geom" type="box" size="0.016 0.016 0.016"
+            rgba="0.95 0.12 0.12 1.0" mass="0.025" condim="4"
+            friction="2.0 0.05 0.01" solimp="0.95 0.99 0.001" solref="0.01 1"/>
+    </body>
+
+    <!-- Object B (distractor or target, randomized color & position) -->
+    <body name="obj_b" pos="0.38 -0.08 -0.084">
+      <joint name="obj_b_free" type="free"/>
+      <geom name="obj_b_geom" type="box" size="0.016 0.016 0.016"
+            rgba="0.10 0.35 0.98 1.0" mass="0.025" condim="4"
+            friction="2.0 0.05 0.01" solimp="0.95 0.99 0.001" solref="0.01 1"/>
+    </body>
+  </worldbody>
+</mujoco>

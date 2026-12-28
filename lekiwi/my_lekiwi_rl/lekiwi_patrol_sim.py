@@ -46,11 +46,12 @@ from .semantic_memory import Memory, detect
 IMG_W, IMG_H = 320, 240
 
 
-def load_patrol_model() -> mujoco.MjModel:
+def load_patrol_model(scene_xml: str | None = None) -> mujoco.MjModel:
+    xml_name = scene_xml or os.getenv("LEKIWI_SCENE", "lekiwi_patrol_scene.xml")
     prev_cwd = os.getcwd()
     try:
         os.chdir(LEKIWI_ASSETS_DIR)
-        model = mujoco.MjModel.from_xml_path("lekiwi_patrol_scene.xml")
+        model = mujoco.MjModel.from_xml_path(xml_name)
     finally:
         os.chdir(prev_cwd)
 
@@ -187,21 +188,23 @@ def _vision_worker(conn, layout, camera_path=None) -> None:
             _save_camera_jpg(bgr, camera_path)
             next_cam_save = time.monotonic() + 0.4
         visible = list(hits)
-        if not any(k == "cube" for k, _, _ in hits):
+        if not any(h[0] == "cube" for h in hits):
             wrist, image = render_hits(model, data, renderer, wrist_cam)
-            if any(k == "cube" for k, _, _ in wrist):
+            if any(h[0] == "cube" for h in wrist):
                 bgr, cam_name = image, "wrist"
             hits.extend(wrist)
             if cam_name == "wrist":
                 visible = wrist
         if time.monotonic() >= next_survey:
             extra, _ = survey_hits(model, data, renderer, front_cam)
-            hits.extend((k, p, None) for k, p, _ in extra)
+            hits.extend((h[0], h[1], None, *h[3:]) for h in extra)
             next_survey = time.monotonic() + .2
-        for kind, pos, (x, y, w, h) in visible:
+        for h in visible:
+            kind, pos, (x, y, w, h_px) = h[0], h[1], h[2]
+            tag = f"{h[3]} {kind}" if len(h) > 3 else kind
             color = (0, 255, 0) if kind in ("cube", "zone") else (255, 180, 0)
-            cv2.rectangle(bgr, (x, y), (x + w, y + h), color, 1)
-            cv2.putText(bgr, f"{kind} {pos[0]:.2f},{pos[1]:.2f}", (x, max(12, y - 3)),
+            cv2.rectangle(bgr, (x, y), (x + w, y + h_px), color, 1)
+            cv2.putText(bgr, f"{tag} {pos[0]:.2f},{pos[1]:.2f}", (x, max(12, y - 3)),
                         cv2.FONT_HERSHEY_SIMPLEX, .38, color, 1)
         cv2.putText(
             bgr,
@@ -332,7 +335,13 @@ def main() -> None:
     parser.add_argument("--instruction", help="Chinese collection task for --agent")
     parser.add_argument("--chat-script", help="JSON/text script file of user turns for --chat")
     parser.add_argument("--mcp-state", action="store_true", help="Publish local read-only SIL telemetry")
+    parser.add_argument("--scene", choices=["patrol", "unseen"], default="patrol",
+                        help="Scene layout: patrol (default 3-room) or unseen (L-corridor generalization)")
     args = parser.parse_args()
+    if args.scene == "unseen":
+        os.environ["LEKIWI_SCENE"] = "lekiwi_unseen_scene.xml"
+    else:
+        os.environ.setdefault("LEKIWI_SCENE", "lekiwi_patrol_scene.xml")
     if args.react:
         args.agent = args.mcp_state = True
     if args.chat:

@@ -1,6 +1,7 @@
 """SIL-only skill executor. The physics thread owns mission transitions."""
 import json
 import math
+import os
 from pathlib import Path
 import subprocess
 import time
@@ -32,8 +33,12 @@ class ActionMission(Mission):
         if self.conversational:
             print("[Chat] session", self.session, flush=True)
             if self.script:
-                self.child = subprocess.Popen([str(root / ".venv/Scripts/python.exe"), "-u", "-m",
-                    "my_lekiwi_rl.chat_agent", "--session", self.session, "--script", str(self.script)], cwd=root)
+                cmd = [str(root / ".venv/Scripts/python.exe"), "-u", "-m",
+                       "my_lekiwi_rl.chat_agent", "--session", self.session, "--script", str(self.script)]
+                backend = os.getenv("LEKIWI_CHAT_BACKEND")
+                if backend:
+                    cmd.extend(["--backend", backend])
+                self.child = subprocess.Popen(cmd, cwd=root)
             else:
                 print(f"[Chat] 请在另一个终端运行: .\\.venv\\Scripts\\python.exe -m my_lekiwi_rl.chat_agent --session {self.session}", flush=True)
             return

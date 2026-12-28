@@ -38,6 +38,13 @@ def main():
         orig(mission,*a,**kw)
         finished=mission.phase=='DONE'
     sim.Mission.set=record
+    from .action_mission import ActionMission
+    orig_start = ActionMission.start
+    def record_start(mission, *a, **kw):
+        if not active_mission:
+            active_mission.append(mission)
+        return orig_start(mission, *a, **kw)
+    ActionMission.start = record_start
     orig_running = Headless.is_running
     def is_running(self):
         global finished
